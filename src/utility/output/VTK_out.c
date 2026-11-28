@@ -200,7 +200,7 @@ void write3d_vtk(tNode *node, FILE *fp, tArray *va, int Iter,
 
     /* write header */
     fprintf(fp, "# vtk DataFile Version 2.0\n");
-    fprintf(fp, "variable %s, node %s, time %.15g\n",
+    fprintf(fp, "variable %s, elm %s, time %.15g\n",
             par->name, par->nodename, Time);
     fprintf(fp, par->text ? "ASCII\n" : "BINARY");
     fprintf(fp, "\n");
@@ -222,7 +222,7 @@ void write3d_vtk(tNode *node, FILE *fp, tArray *va, int Iter,
 
     /* start header */
     fprintf(fp, "# vtk DataFile Version 2.0\n");
-    fprintf(fp, "variable %s, node %s, time %.15g\n",
+    fprintf(fp, "variable %s, elm %s, time %.15g\n",
             par->name, par->nodename, Time);
     fprintf(fp, par->text ? "ASCII\n" : "BINARY");
     fprintf(fp, "\n");
@@ -606,7 +606,7 @@ void write_plane_vtk(tNode *node, FILE *fp, int normal, int plane[],
 
   /* write header and data */
   fprintf(fp, "# vtk DataFile Version 2.0\n");
-  fprintf(fp, "variable %s, node %s, time %.15g\n",
+  fprintf(fp, "variable %s, elm %s, time %.15g\n",
           par->name, par->nodename, Time);
   fprintf(fp, par->text ? "ASCII\n" : "BINARY");
   fprintf(fp, "\n");
