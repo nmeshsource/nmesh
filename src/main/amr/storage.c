@@ -854,6 +854,105 @@ tElm *replace_8localchildren_by_parent(tElm *child0, int n[3], int pt_typ[3],
 /* update n or pt_typ in a node or elm */
 /**************************************************************************/
 
+/* create elm_new with updated elm->n (and elm->pt_typ if pt_typ != NULL)
+   from one elm, { int *n, int *pt_typ are really int n[3], int pt_typ[3] },
+   should be called for all 8 siblings
+   NOTE: elm_new returned here is not in any linked list. Thus after
+         calling create_elm_with_n_pt_typ we still have to call:
+           elm_swap_shallow(elm_new, elm); //copy all from elm_new to elm
+           update_node_n_pt_typ_free_node_old(elm_new);
+         to free the copy elm_new that is allocated and returned here. */
+tElm *create_elm_with_n_pt_typ(tNode *elm, int *n, int *pt_typ)
+{
+  tMesh *mesh = elm->pat->mesh;
+  int nvdb = mesh->nvdb;
+  int d, vi;
+  tElm *elm_new = malloc(sizeof(*elm_new));
+  if(!elm_new) errorexit("no memory for elm_new");
+
+  /* copy old elm info into elm_new */
+  memcpy(elm_new, elm, sizeof(elm_new[0]));
+
+  /* set elm_new info */
+  if(n)
+  {
+    for(d=0; d<3; d++) elm_new->n[d] = n[d];
+    elm_new->np = n[0] * n[1] * n[2];
+  }
+  if(pt_typ)
+    for(d=0; d<3; d++) elm_new->pt_typ[d] = pt_typ[d];
+
+  /* if elm has dat, we need to interpolate vars */
+  if(elm->dat)
+  {
+    tArray *Xp[3];
+    int order, scheme;
+
+    /* alloc new dat for elm_new */
+    elm_new->dat = alloc_dat(elm_new);
+
+    /* array memory to store points of elm_new */
+    Xp[0] = alloc_array(n);
+    Xp[1] = alloc_array(n);
+    Xp[2] = alloc_array(n);
+    fill_3arrays_with_nodepoints(elm_new, Xp);
+    /*FIXME: I think instead of alloc and fill_3arrays_with_nodepoints, we
+      could use: node_Xb3(elm_new, Xp); to get elm_new points into Xp */
+
+    /* use interpolation to get vars from old dat to new elm_new->dat */
+    amr_interp_get_order_scheme(elm, &order, &scheme);
+    for(vi=0; vi<nvdb; vi++)
+      if(elm->dat->v[vi])
+      {
+        int vt = MeshVarType(mesh, vi);
+        /* enable same vars in new dat as in old dat */
+        enablevarcomp_innode(elm_new, vi);
+
+        /* fill elm_new->dat with interpolation data from old dat */
+        if( (vt==EVOVAR) || (vt==DATAVAR) ) /* exclude Aux. vars */
+        {
+          interp_topoints_scheme(elm, elm->dat->v[vi], Xp,
+                                 order, scheme, 1., elm_new->dat->v[vi]);
+        }
+        /* copy nbinfo vars */
+        if( (vi >= amr->elm_nbinfo0) && (vi < amr->elm_nbinfo0+6) )
+        {
+          tArray *nbinfo     = elm->dat->v[vi];
+          tArray *nbinfo_new = elm_new->dat->v[vi];
+          int Neplocs = array_Neplocs(nbinfo);
+          redim_array_Neplocs(nbinfo_new, Neplocs);
+          copy_array_data(nbinfo, nbinfo_new);
+        }
+      } /* end: if elm has dat->v[vi] */
+    free_array(Xp[2]);
+    free_array(Xp[1]);
+    free_array(Xp[0]);
+
+    /* shallow copy of elm->dat->info, to get e.g. load timers */
+    elm_new->dat->info[0] = elm->dat->info[0];
+
+    /* init coords in this new elm_new */
+    coordinates_init_node(elm_new);
+  }
+  return elm_new;
+}
+
+/* update node->n (and node->pt_typ if pt_typ != NULL) on one node,
+   { int *n, int *pt_typ are really int n[3], int pt_typ[3] },
+   should be called for all 8 siblings
+   NOTE: After calling update_node_n_pt_typ_return_node_old we have to call:
+           update_node_n_pt_typ_free_node_old(node_old);
+         to free the copy node_old that is allocated and returned here. */
+tNode *update_node_n_pt_typ_return_node_old__v2(tNode *node, int *n, int *pt_typ)
+{
+  /* node2 is the new node, that is not in any linked list */
+  tNode *node2 = create_elm_with_n_pt_typ(node, n, pt_typ);
+  /* swap node2 and node, so that:
+     node2 has the old n, pt_typ, dat.  node has the new n, pt_typ, dat. */
+  elm_swap_shallow(node2, node);
+  return node2;
+}
+
 /* update node->n (and node->pt_typ if pt_typ != NULL) on one node,
    { int *n, int *pt_typ are really int n[3], int pt_typ[3] },
    should be called for all 8 siblings
