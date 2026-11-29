@@ -943,7 +943,7 @@ tElm *create_elm_with_n_pt_typ(tElm *elm, int *n, int *pt_typ)
    NOTE: After calling update_node_n_pt_typ_return_node_old we have to call:
            update_node_n_pt_typ_free_node_old(node_old);
          to free the copy node_old that is allocated and returned here. */
-tNode *update_node_n_pt_typ_return_node_old__v2(tNode *node, int *n, int *pt_typ)
+tNode *update_node_n_pt_typ_return_node_old(tNode *node, int *n, int *pt_typ)
 {
   /* node2 is the new node, that is not in any linked list */
   tNode *node2 = create_elm_with_n_pt_typ(node, n, pt_typ);
@@ -959,7 +959,7 @@ tNode *update_node_n_pt_typ_return_node_old__v2(tNode *node, int *n, int *pt_typ
    NOTE: After calling update_node_n_pt_typ_return_node_old we have to call:
            update_node_n_pt_typ_free_node_old(node_old);
          to free the copy node_old that is allocated and returned here. */
-tNode *update_node_n_pt_typ_return_node_old(tNode *node, int *n, int *pt_typ)
+tNode *update_node_n_pt_typ_return_node_old__OLD(tNode *node, int *n, int *pt_typ)
 {
   tMesh *mesh = node->pat->mesh;
   int nvdb = mesh->nvdb;
