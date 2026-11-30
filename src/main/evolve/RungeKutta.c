@@ -228,7 +228,7 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
   int li;
 
   /* alloc list to store old dg elms */
-  tElm **elm_new = checked_calloc(mesh->nmyelm, sizeof(elm_new[0]));
+  tElm **elms_new = checked_calloc(mesh->nmyelm, sizeof(elms_new[0]));
 
   /* make u_p, w DATAVARs so that they will be interp'd on p-refine */
   forList(u_p, li)
@@ -245,7 +245,7 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
     int trb = elm->dat->info->trbl_score;
     if(trb > 0)
     {
-      tElm *elm_sav;
+      tElm *elm_new;
       int n[3], pt_typ[3];
       int force_sav, scheme;
 
@@ -260,60 +260,59 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
 
       // 1. set interpolation scheme for local p-refine
       force_sav = elm->dat->info->force_interp_scheme; //backup flag
-      elm->dat->info->force_interp_scheme = scheme;    //set internal amr flag
+      elm->dat->info->force_interp_scheme = scheme;    //set elm flag
 
       // 2. p-refine locally
-      elm_sav = update_node_n_pt_typ_return_node_old(elm, n, pt_typ);
+      elm_new = create_elm_with_n_pt_typ(elm, n, pt_typ);
       // ^-need to keep old elm in case something is pointing to its data
-      //   So we store old elm in elm_sav.
+      //   So we just make an extra new elm.
 
       // 3. restore info->force_interp_scheme in both elms
-      elm_sav->dat->info->force_interp_scheme = force_sav;
+      elm_new->dat->info->force_interp_scheme = force_sav;
       elm->dat->info->force_interp_scheme = force_sav;
 
-      // Since elm is now refined we reset its ref method to PARENT_n, which
+      // Since elm_new is now refined we reset its ref method to PARENT_n, which
       // is a no-op, as far as refinement (and interpolation) is concerned.
       // Then evolve_switch_troubled_nodes_mesh below will not refine again.
       // It will however update nb info. That's why we use PARENT_n and not
       // REF_METH_DONOTHING, which would do nothing at all.
-      elm->dat->info->trbl_ref->method = PARENT_n;
+      elm_new->dat->info->trbl_ref->method = PARENT_n;
 
       // remove all ajsurf of old elm
-      free_all_vl_ajsurf_only(elm_sav, amr->vlSurfExch);
+      free_all_vl_ajsurf_only(elm, amr->vlSurfExch);
 
-      // init surfaces in new elm, could use MPIexchange_init(elm)
-      init_all_vl_surfaces(elm, amr->vlSurfExch);
+      // init surfaces in new elm, could use MPIexchange_init(elm_new)
+      init_all_vl_surfaces(elm_new, amr->vlSurfExch);
 
-      // set mysurf on new elm, could use MPIexchange_set_localdata(elm)
-      set_all_vl_mysurf(elm, amr->vlSurfExch);
+      // set mysurf on new elm, could use MPIexchange_set_localdata(elm_new)
+      set_all_vl_mysurf(elm_new, amr->vlSurfExch);
 
       // Let surfaces in new elm point to nbsurf of old elm.
-      surface_copy_nbsurf_pointers(elm_sav, elm);
+      surface_copy_nbsurf_pointers(elm, elm_new);
 
       // interp nb surfs to adj for our new elm
-      set_all_vl_ajsurf(elm, amr->vlSurfExch);
+      set_all_vl_ajsurf(elm_new, amr->vlSurfExch);
 
-      /* NOTE: elm->dat now has surfaces, but no indic */
+      /* NOTE: elm_new->dat now has surfaces, but no indic */
 
       // init indicators for w in new elm
-      init_myindc_for_evosys_u_or_w(elm, w);
+      init_myindc_for_evosys_u_or_w(elm_new, w);
 
       // let all indicators in new elm point to indicators of old elm.
-      indic_copy_nbindc_pointers(elm_sav, elm);
+      indic_copy_nbindc_pointers(elm, elm_new);
 
       // run RHS funcs again
-      if(limit_w) evolve_limiter(elm, w, 0);//like evolve_limiter_mesh(mesh, w, 0);
-      evolve_setrhs(elm, r, w, 0);
+      if(limit_w) evolve_limiter(elm_new, w, 0);//like evolve_limiter_mesh(mesh, w, 0);
+      evolve_setrhs(elm_new, r, w, 0);
 
       // set u again
-      pVLList_addto(u, rfac, r, vladdto, elm);  // u += r rfac
+      pVLList_addto(u, rfac, r, vladdto, elm_new);  // u += r rfac
 
-      // make elm_sav the new elm and save it in elm_new list
-      elm_swap_shallow(elm, elm_sav);
-      elm_new[MyID] = elm_sav;
-      // Now elm is the old elm again. We need this for the next iter of
+      // save elm_new it in elms_new list
+      elms_new[MyID] = elm_new;
+      // elm is still the old elm. We need this for the next iter of
       // this loop, otherwise set_all_vl_ajsurf gets confused.
-      // Below, we swap the new elm back in!
+      // Below, we insert the new elms!
     }
   }
 
@@ -324,19 +323,21 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
     VLSetType(ListEntry(w,li), AUXVAR);
   }
 
-  /* now insert all the elms in list elm_new, and free the old elms */
+  /* now insert all the elms in list elms_new, and free the old elms */
   formyelms(mesh)
   {
     tElm *elm = MyElm;
-    tElm *elm2 = elm_new[MyID];
+    tElm *elm2 = elms_new[MyID];
     if(elm2)
     {
       elm_swap_shallow(elm, elm2); //new elm is in elm, old elm is in elm2
+      elm_SetDatELMpointer(elm);   //make sure ELMpointer in dat is correct
+      elm_SetDatELMpointer(elm2);  //make sure ELMpointer in dat is correct
       update_node_n_pt_typ_free_node_old(elm2); // free old elm2
     }
   }
   /* free list itself */
-  free(elm_new);
+  free(elms_new);
 
   /* Finally we call p-refine so that nb-info such as fnb gets updated. But
      interp should not happen again since update_node_n_pt_typ (called form

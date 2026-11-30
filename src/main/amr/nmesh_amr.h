@@ -461,6 +461,7 @@ tPat *alloc_patch(tMesh *mesh, int p);
 void free_patch(tPat *pat);
 tElm *create_elm_with_n_pt_typ(tElm *elm, int *n, int *pt_typ);
 void elm_swap_shallow(tElm *elm1, tElm *elm2);
+void elm_SetDatELMpointer(tElm *elm);
 tNode *update_node_n_pt_typ_return_node_old(tNode *node, int *n, int *pt_typ);
 void update_node_n_pt_typ_free_node_old(tNode *node_old);
 void update_node_n_pt_typ_free_node_old2(tNode *node, tNode *node_old);
