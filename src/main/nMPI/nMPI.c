@@ -221,6 +221,21 @@ void nMPI_print_Comm_name(nMPI_Comm comm)
 #endif
 }
 
+/* Exit if the current pthread is not the one that called nMPI_Init */
+void nMPI_pthread_is_mpi_init_pthread(const char *file, int line,
+                                      const char *func)
+{
+#if defined(MPI_THREAD_CHECK) && defined(USEMPI)
+  int eq = pthread_equal(pthread_self(), nMPIvars->nMPI_Init_pthread);
+  if(eq == 0)
+  {
+    printf("%s:%d: current thread in %s is NOT the thread that called "
+           "nMPI_Init\n", file, line, func);
+    errorexit("Refusing to call MPI-function from the wrong thread");
+   }
+#endif
+}
+
 
 /********************************************************************/
 /* get strings from numbers */
@@ -239,7 +254,7 @@ const char *nMPI_threadlevel_name(int threadlevel)
   default:                    return "UNKNOWN MPI thread level";
   }
 #else
-  return "MPI is off"
+  return "MPI is off";
 #endif
 }
 
@@ -260,9 +275,9 @@ int nMPI_Init(int *pargc, char ***pargv)
   ret = MPI_Init_thread(pargc, pargv, required, &provided);
   PR1;
   #if PR != 0
-    PRF;printf(": called MPI_Init_thread with:\n"
-               "  required=%s -> provided=%s ret=%d\n",
-        nMPI_threadlevel_name(required), nMPI_threadlevel_name(provided), ret);
+  PRF;printf(": called MPI_Init_thread with:\n"
+             "  required=%s -> provided=%s ret=%d\n",
+      nMPI_threadlevel_name(required), nMPI_threadlevel_name(provided), ret);
   #endif
   if(provided < required) /* exit if MPI cannot do threads */
     errorexit("MPI_Init_thread: provided < required. "
@@ -271,6 +286,10 @@ int nMPI_Init(int *pargc, char ***pargv)
   ret = MPI_Init(pargc, pargv); /* no OpenMP, no threads */
   PR1;
 #endif
+  /* save ID of pthread that called MPI_Init */
+  #ifdef MPI_THREAD_CHECK
+  nMPIvars->nMPI_Init_pthread = pthread_self();
+  #endif
   /* perf programs like HPCtoolkit want calls to MPI_Comm_rank */
   MPI_Comm_size(MPI_COMM_WORLD, &size);
   MPI_Comm_rank(MPI_COMM_WORLD, &rank);

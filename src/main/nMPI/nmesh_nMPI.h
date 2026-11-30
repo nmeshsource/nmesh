@@ -10,10 +10,21 @@
    is set to MPI_ERRORS_RETURN, i.e. by compiling with -DMPI_ERR_RET
    [see: int main(int argc, char **argv)] */
 #ifdef MPI_ERR_RET
-#define MCK(n) nMPI_check_error(__FILE__, __LINE__, __func__, n)
+  #define nMPI_CHECK_ERROR(n) nMPI_check_error(__FILE__, __LINE__, __func__, n)
 #else
-#define MCK(n) (n)
+  #define nMPI_CHECK_ERROR(n) (n)
 #endif
+
+/* Macro to check if current pthread is the one that ran MPI_Init */
+#ifdef MPI_THREAD_CHECK
+  #define nMPI_PTHREAD_IS_MPI_INIT_PTHREAD() \
+          nMPI_pthread_is_mpi_init_pthread(__FILE__, __LINE__, __func__)
+#else
+  #define nMPI_PTHREAD_IS_MPI_INIT_PTHREAD() ((void)0)
+#endif
+
+/* Macro that checks the thread and MPI errors */
+#define MCK(n) (nMPI_PTHREAD_IS_MPI_INIT_PTHREAD(), nMPI_CHECK_ERROR(n))
 
 
 /* structure that holds global nMPI vars */
@@ -25,6 +36,9 @@ typedef struct {
   int tag_bits;      /* number of bits in tag_ub+1 */
   nMPI_Datatype TELM0; //MPI_Datatype for tElm from 0-offsetof(tElm, dat)
   nMPI_Datatype TEPLOC; //MPI_Datatype for tEploc
+  #ifdef MPI_THREAD_CHECK
+  pthread_t nMPI_Init_pthread; //thread from which nMPI_Init was called
+  #endif
 } tnMPIvars;
 
 
@@ -157,6 +171,8 @@ int nMPI_Isend_Irecv_double_com(tCom *com, int rq,
 int nMPI_Isend_double_com(tCom *com, int rq, int dest, int tag, nMPI_Comm comm);
 int nMPI_Irecv_double_com(tCom *com, int rq, int src, int tag, nMPI_Comm comm);
 void nMPI_check_error(const char *file, int line, const char *func, int stat);
+void nMPI_pthread_is_mpi_init_pthread(const char *file, int line,
+                                      const char *func);
 
 
 
