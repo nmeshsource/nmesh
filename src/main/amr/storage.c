@@ -860,6 +860,7 @@ tElm *replace_8localchildren_by_parent(tElm *child0, int n[3], int pt_typ[3],
    NOTE: elm_new returned here is not in any linked list. Thus after
          calling create_elm_with_n_pt_typ we still have to call:
            elm_swap_shallow(elm_new, elm); //copy all from elm_new to elm
+           elm_SetDatELMpointer(elm);
            update_node_n_pt_typ_free_node_old(elm_new);
          to free the copy elm_new that is allocated and returned here. */
 tElm *create_elm_with_n_pt_typ(tElm *elm, int *n, int *pt_typ)
