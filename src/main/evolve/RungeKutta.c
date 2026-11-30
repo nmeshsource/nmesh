@@ -237,7 +237,7 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
     VLSetType(ListEntry(w,li), DATAVAR);
   }
 
-  /* Use update_node_n_pt_typ_return_node_old tp p-refine some elms.
+  /* Use create_elm_with_n_pt_typ to make some p-refined new elms.
      Do not add anything here that will depend on u_p, w being AUXVAR! */
   formyelms(mesh)
   {
@@ -290,10 +290,8 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       // Let surfaces in new elm point to nbsurf of old elm.
       surface_copy_nbsurf_pointers(elm, elm_new);
 
-      // interp nb surfs to adj for our new elm
-      set_all_vl_ajsurf(elm_new, amr->vlSurfExch);
-
-      /* NOTE: elm_new->dat now has surfaces, but no indic */
+      /* NOTE: elm_new->dat now has incomplete surfaces (ajsurf is still
+               missing). It also has no indic */
 
       // init indicators for w in new elm
       init_myindc_for_evosys_u_or_w(elm_new, w);
@@ -301,18 +299,10 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       // let all indicators in new elm point to indicators of old elm.
       indic_copy_nbindc_pointers(elm, elm_new);
 
-      // run RHS funcs again
-      if(limit_w) evolve_limiter(elm_new, w, 0);//like evolve_limiter_mesh(mesh, w, 0);
-      evolve_setrhs(elm_new, r, w, 0);
-
-      // set u again
-      pVLList_addto(u, rfac, r, vladdto, elm_new);  // u += r rfac
-
       // save elm_new it in elms_new list
       elms_new[MyID] = elm_new;
-      // elm is still the old elm. We need this for the next iter of
-      // this loop, otherwise set_all_vl_ajsurf gets confused.
-      // Below, we insert the new elms!
+      // elm is still the old elm. We need this for the loop, otherwise
+      // set_all_vl_ajsurf gets confused.
     }
   }
 
@@ -323,7 +313,30 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
     VLSetType(ListEntry(w,li), AUXVAR);
   }
 
-  /* now insert all the elms in list elms_new, and free the old elms */
+  /* fill adj. surfaces ajsurf */
+  formyelms_noomp(mesh) // no omp, otherwise set_all_vl_ajsurf fails
+  {
+    tElm *elm = MyElm;
+    tElm *elm2 = elms_new[MyID];
+    if(elm2)
+    {
+      elm_swap_shallow(elm, elm2); //new elm is in elm, old elm is in elm2
+      elm_SetDatELMpointer(elm);   //make sure ELMpointer in dat is correct
+      elm_SetDatELMpointer(elm2);  //make sure ELMpointer in dat is correct
+
+      // interp nb surfs to adj for our new elm
+      set_all_vl_ajsurf(elm, amr->vlSurfExch);
+
+      elm_swap_shallow(elm, elm2); //new elm is in elm2, old elm is in elm
+      elm_SetDatELMpointer(elm);   //make sure ELMpointer in dat is correct
+      elm_SetDatELMpointer(elm2);  //make sure ELMpointer in dat is correct
+      // elm is again the old elm. We need this for the next iter of
+      // this loop, otherwise set_all_vl_ajsurf gets confused.
+      // Below, we insert the new elms!
+    }
+  }
+
+  /* since everything is complete now, insert new elms and run RHS again */
   formyelms(mesh)
   {
     tElm *elm = MyElm;
@@ -333,8 +346,22 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       elm_swap_shallow(elm, elm2); //new elm is in elm, old elm is in elm2
       elm_SetDatELMpointer(elm);   //make sure ELMpointer in dat is correct
       elm_SetDatELMpointer(elm2);  //make sure ELMpointer in dat is correct
-      update_node_n_pt_typ_free_node_old(elm2); // free old elm2
+      //cannot free old elm2 here, because stuff is still pointing at it.
+
+      // run RHS funcs again
+      if(limit_w) evolve_limiter(elm, w, 0);//like evolve_limiter_mesh(mesh, w, 0);
+      evolve_setrhs(elm, r, w, 0);
+
+      // set u again
+      pVLList_addto(u, rfac, r, vladdto, elm);  // u += r rfac
     }
+  }
+
+  /* after above elm_swap_shallow, all old elms are in elms_new, free them */
+  formyelms(mesh)
+  {
+    tElm *elm2 = elms_new[MyID];
+    if(elm2) update_node_n_pt_typ_free_node_old(elm2); // free old elm2
   }
   /* free list itself */
   free(elms_new);
