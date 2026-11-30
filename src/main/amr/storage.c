@@ -974,7 +974,8 @@ tNode *update_node_n_pt_typ_return_node_old(tNode *node, int *n, int *pt_typ)
   /* ^--for compatibility with the old version of
         update_node_n_pt_typ_return_node_old */
 
-  /* node2 is now the old node. Its ELMpointer in dat also points to node */
+  /* node2 is now the old node.
+     The ELMpointer in its dat also points to the updated node */
   return node2;
 }
 
