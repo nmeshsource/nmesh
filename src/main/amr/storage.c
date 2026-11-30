@@ -937,6 +937,22 @@ tElm *create_elm_with_n_pt_typ(tElm *elm, int *n, int *pt_typ)
   return elm_new;
 }
 
+/* Swap two elms. Can be used to swap node and node_old from
+   update_node_n_pt_typ_return_node_old. This frees nothing! */
+void elm_swap_shallow(tElm *elm1, tElm *elm2)
+{
+  tElm sav[1];
+  memcpy(sav,  elm1, sizeof(sav[0]));
+  memcpy(elm1, elm2, sizeof(elm1[0]));
+  memcpy(elm2, sav,  sizeof(elm2[0]));
+}
+
+/* make sure dat points to the right elm */
+void elm_SetDatELMpointer(tElm *elm)
+{
+  if(elm->dat) elm->dat->node = elm;
+}
+
 /* update node->n (and node->pt_typ if pt_typ != NULL) on one node,
    { int *n, int *pt_typ are really int n[3], int pt_typ[3] },
    should be called for all 8 siblings
@@ -947,9 +963,17 @@ tNode *update_node_n_pt_typ_return_node_old(tNode *node, int *n, int *pt_typ)
 {
   /* node2 is the new node, that is not in any linked list */
   tNode *node2 = create_elm_with_n_pt_typ(node, n, pt_typ);
+
   /* swap node2 and node, so that:
      node2 has the old n, pt_typ, dat.  node has the new n, pt_typ, dat. */
   elm_swap_shallow(node2, node);
+
+  /* set ELMpointer in node->dat */
+  elm_SetDatELMpointer(node);
+  /* ^--for compatibility with the old version of
+        update_node_n_pt_typ_return_node_old */
+
+  /* node2 is now the old node. Its ELMpointer in dat also points to node */
   return node2;
 }
 
@@ -977,16 +1001,6 @@ void update_node_n_pt_typ_restore_from_node_old(tNode *node, tNode *node_old)
 
   /* use info in node_old to restore node */
   memcpy(node, node_old, sizeof(node[0]));
-}
-
-/* Swap two elms. Can be used to swap node and node_old from
-   update_node_n_pt_typ_return_node_old. This frees nothing! */
-void elm_swap_shallow(tElm *elm1, tElm *elm2)
-{
-  tElm sav[1];
-  memcpy(sav,  elm1, sizeof(sav[0]));
-  memcpy(elm1, elm2, sizeof(elm1[0]));
-  memcpy(elm2, sav,  sizeof(elm2[0]));
 }
 
 /* update node->n (and node->pt_typ if pt_typ != NULL) on one node,
