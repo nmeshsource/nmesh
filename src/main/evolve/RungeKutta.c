@@ -301,8 +301,8 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
 
       // save elm_new it in elms_new list
       elms_new[MyID] = elm_new;
-      // elm is still the old elm. We need this for the loop, otherwise
-      // set_all_vl_ajsurf gets confused.
+      // elm is still the old elm. We need this for the next loop,
+      // otherwise set_all_vl_ajsurf gets confused.
     }
   }
 
