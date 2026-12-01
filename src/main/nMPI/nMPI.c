@@ -225,13 +225,15 @@ void nMPI_print_Comm_name(nMPI_Comm comm)
 void nMPI_pthread_check(const char *file, int line, const char *func)
 {
 #if defined(MPI_THREAD_CHECK) && defined(USEMPI)
-  int eq = pthread_equal(pthread_self(), nMPIvars->nMPI_Init_pthread);
-  if(eq == 0)
+  //int flag = pthread_equal(pthread_self(), nMPIvars->nMPI_Init_pthread);
+  int flag;
+  nMPI_Is_thread_main(&flag);
+  if(!flag)
   {
     printf("%s:%d: current thread in %s is NOT the thread that called "
            "nMPI_Init\n", file, line, func);
     errorexit("Refusing to call MPI-function from the wrong thread");
-   }
+  }
 #endif
 }
 
@@ -366,6 +368,20 @@ int nMPI_barrier(void)
   PR0;
   ret = MPI_Barrier(WORLD);
   PR1;
+#endif
+  return ret;
+}
+
+/* check if on main thread */
+int nMPI_Is_thread_main(int *flag)
+{
+  int ret=0;
+#ifdef USEMPI
+  PR0;
+  ret = MPI_Is_thread_main(flag);
+  PR1;
+#else
+  *flag = 1;
 #endif
   return ret;
 }

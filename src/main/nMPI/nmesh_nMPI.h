@@ -78,6 +78,7 @@ int nMPI_Abort(int errorcode);
 int nMPI_rank(void);
 int nMPI_size(void);
 int nMPI_barrier(void);
+int nMPI_Is_thread_main(int *flag);
 int nMPI_Comm_get_attr(nMPI_Comm comm, int comm_keyval,
                        void *attribute_val, int *flag);
 int nMPI_Comm_dup(nMPI_Comm comm, nMPI_Comm *newcomm);
