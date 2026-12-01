@@ -287,10 +287,6 @@ int nMPI_Init(int *pargc, char ***pargv)
   ret = MPI_Init(pargc, pargv); /* no OpenMP, no threads */
   PR1;
 #endif
-  /* save ID of pthread that called MPI_Init */
-  #ifdef MPI_THREAD_CHECK
-  nMPIvars->nMPI_Init_pthread = pthread_self();
-  #endif
   /* perf programs like HPCtoolkit want calls to MPI_Comm_rank */
   MPI_Comm_size(MPI_COMM_WORLD, &size);
   MPI_Comm_rank(MPI_COMM_WORLD, &rank);

@@ -13,8 +13,5 @@
 #include <string.h>
 #include <stdint.h>      /* for uint64_t */
 #include <complex.h>
-#ifdef MPI_THREAD_CHECK
-#include <pthread.h>
-#endif
 
 #include "nmesh_automatic_include.h"
