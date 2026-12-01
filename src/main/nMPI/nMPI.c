@@ -230,9 +230,9 @@ void nMPI_thread_check(const char *file, int line, const char *func)
   nMPI_Is_thread_main(&flag);
   if(!flag)
   {
-    printf("%s:%d: current thread in %s is NOT the thread that called "
-           "nMPI_Init\n", file, line, func);
-    errorexit("Refusing to call MPI-function from the wrong thread");
+    printf("%s:%d: wrong thread in %s:\n", file, line, func);
+    printf("  current thread is NOT the thread that called nMPI_Init\n");
+    errorexit("Refusing to call MPI-function from the wrong thread!");
   }
 #endif
 }
