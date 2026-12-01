@@ -1,0 +1,16 @@
+A MPI + OpenMP program like nmesh can have many possible bugs
+=============================================================
+
+Here are some tools to check it:
+
+   Tool				Main purpose
+-----------------------------------------------------------------------------
+1. Clang + TSan + Archer	OpenMP data races
+2. MUST with OpenMP/TSan supp.	MPI correctness and hybrid MPI/OpenMP issues
+3. ASan + UBSan			Memory corruption and undefined behavior
+4. MPI thread checks		Catch MPI calls from the wrong thread
+
+For 1. install and use clang compiler and libarcher
+For 2. install MUST from Aachen
+For 3. use clang
+For 4. built into nmesh MyConfig: DFLAGS += -DUSEMPI -DMPI_THREAD_CHECK
