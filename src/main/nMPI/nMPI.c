@@ -221,13 +221,13 @@ void nMPI_print_Comm_name(nMPI_Comm comm)
 #endif
 }
 
-/* Exit if the current pthread is not the one that called nMPI_Init */
+/* Exit if the current thread is not the one that called nMPI_Init */
 void nMPI_thread_check(const char *file, int line, const char *func)
 {
 #if defined(MPI_THREAD_CHECK) && defined(USEMPI)
   //int flag = pthread_equal(pthread_self(), nMPIvars->nMPI_Init_pthread);
   int flag;
-  nMPI_Is_thread_main(&flag);
+  MPI_Is_thread_main(&flag);
   if(!flag)
   {
     printf("%s:%d: wrong thread in %s:\n", file, line, func);
@@ -376,8 +376,6 @@ int nMPI_Is_thread_main(int *flag)
   PR0;
   ret = MPI_Is_thread_main(flag);
   PR1;
-#else
-  *flag = 1;
 #endif
   return ret;
 }
