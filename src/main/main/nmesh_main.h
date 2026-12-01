@@ -28,6 +28,11 @@
 #define NORET _Noreturn
 #endif
 
+/* Macro for bsearch that returns NULL if nmemb=0. Regular bsearch has
+   undefined behavior if nmemb=0. */
+#define BSEARCH(key, base, nmemb, size, compar) \
+  ((nmemb) > 0 ? bsearch((key), (base), (nmemb), (size), (compar)) : NULL)
+
 /* snap effect for mesh coordinates */
 #define dequaleps 1e-10
 #define dless(a,b) ((a)<(b)-dequaleps)

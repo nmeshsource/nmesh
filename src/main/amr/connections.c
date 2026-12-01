@@ -1381,7 +1381,7 @@ tElm **amr_elmarray_bsearch_eloc(ulong narr, tElm **arr, tEloc *eloc)
 {
   tElm **f_elm;
   //PRFs(": ");printelmarray(narr, arr);
-  f_elm = bsearch(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
+  f_elm = BSEARCH(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
   //if(f_elm) { printf("found ");printeloc_s(eloc,"\n"); }
   //else      { printf("could not find ");printeloc_s(eloc,"\n"); }
   return f_elm;
@@ -1394,7 +1394,7 @@ tElm **amr_elmarray_bsearch(ulong narr, tElm **arr, tElm *elm)
   tEloc eloc[1];
   eloc_from_eploc(eloc, elm->eploc); //could optimize if elm also has eloc
   //PRFs(": ");printelmarray(narr, arr);
-  f_elm = bsearch(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
+  f_elm = BSEARCH(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
   //if(f_elm) { printf("found ");printeloc_s(eloc,"\n"); }
   //else      { printf("could not find ");printeloc_s(eloc,"\n"); }
   return f_elm;
@@ -1495,7 +1495,7 @@ tElm0 *amr_elm0array_bsearch(ulong narr, tElm0 *arr, tElm0 *elm0)
   eloc_from_eploc(eloc, elm0->eploc); //could optimize if elm0 also has eloc
   //PRF;for(int i=0; i<narr; i++) printeploc_s(arr[i].eploc, " ");
   //printf("\nbsearch: ");printeloc_s(eloc," ");
-  f_elm0 = bsearch(eloc, arr, narr, sizeof(arr[0]), le0cmp_q);
+  f_elm0 = BSEARCH(eloc, arr, narr, sizeof(arr[0]), le0cmp_q);
   //if(f_elm0) printf("found\n");
   //else       printf("not found\n");
   return f_elm0;
