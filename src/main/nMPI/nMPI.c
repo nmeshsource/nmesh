@@ -222,8 +222,7 @@ void nMPI_print_Comm_name(nMPI_Comm comm)
 }
 
 /* Exit if the current pthread is not the one that called nMPI_Init */
-void nMPI_pthread_is_mpi_init_pthread(const char *file, int line,
-                                      const char *func)
+void nMPI_pthread_check(const char *file, int line, const char *func)
 {
 #if defined(MPI_THREAD_CHECK) && defined(USEMPI)
   int eq = pthread_equal(pthread_self(), nMPIvars->nMPI_Init_pthread);

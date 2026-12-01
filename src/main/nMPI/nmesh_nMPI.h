@@ -20,14 +20,13 @@
 
 /* Macro to check if current pthread is the one that ran MPI_Init */
 #ifdef MPI_THREAD_CHECK
-  #define nMPI_PTHREAD_IS_MPI_INIT_PTHREAD() \
-          nMPI_pthread_is_mpi_init_pthread(__FILE__, __LINE__, __func__)
+  #define nMPI_PTHREAD_CHECK() nMPI_pthread_check(__FILE__, __LINE__, __func__)
 #else
-  #define nMPI_PTHREAD_IS_MPI_INIT_PTHREAD() ((void)0)
+  #define nMPI_PTHREAD_CHECK() ((void)0)
 #endif
 
 /* Macro that checks the thread and MPI errors */
-#define MCK(n) (nMPI_PTHREAD_IS_MPI_INIT_PTHREAD(), nMPI_CHECK_ERROR(n))
+#define MCK(n) (nMPI_PTHREAD_CHECK(), nMPI_CHECK_ERROR(n))
 
 
 /* structure that holds global nMPI vars */
@@ -174,8 +173,7 @@ int nMPI_Isend_Irecv_double_com(tCom *com, int rq,
 int nMPI_Isend_double_com(tCom *com, int rq, int dest, int tag, nMPI_Comm comm);
 int nMPI_Irecv_double_com(tCom *com, int rq, int src, int tag, nMPI_Comm comm);
 void nMPI_check_error(const char *file, int line, const char *func, int stat);
-void nMPI_pthread_is_mpi_init_pthread(const char *file, int line,
-                                      const char *func);
+void nMPI_pthread_check(const char *file, int line, const char *func);
 
 
 
