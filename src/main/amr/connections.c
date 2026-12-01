@@ -1742,8 +1742,12 @@ int amr_make_patchface_fnb_list(tElm *elm, int elmface,
 
 
 /* add a list of nbeplocs to the var amr_elm_nbinfo on one face */
+// void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
+//                                 int nnb, const tEploc nbeploc[nnb])
+/* NOTE: last arg should be:  const tEploc nbeploc[nnb]
+   But if nnb=0 this trips Undefined Behavior sanitizers! So we use: */
 void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
-                                int nnb, const tEploc nbeploc[nnb])
+                                int nnb, const tEploc nbeploc[])
 {
   int i_nbinfo = amr->elm_nbinfo0 + face;
   tArray *nbinfo;

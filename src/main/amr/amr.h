@@ -125,8 +125,10 @@ int amr_set_child_eploc(tEploc *parenteploc, int ijk, tEploc *eploc);
 int amr_set_parent_eploc(tEploc *eploc, tEploc *parenteploc);
 tElm **amr_elmarray_bsearch_eloc(ulong narr, tElm **arr, tEloc *eloc);
 void amr_set_intersibling_nbinfo_nnbinfo(tElm *sib0);
+// void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
+//                                 int nnb, const tEploc nbeploc[nnb]);
 void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
-                                int nnb, const tEploc nbeploc[nnb]);
+                                int nnb, const tEploc nbeploc[]);
 void amr_elm_nbinfo_redim_according_to_nnbinfo(tElm *elm);
 void amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(tMesh *mesh);
 int amr_make_fnb_list(tElm *elm, int elmface, long narr, tElm **arr,
