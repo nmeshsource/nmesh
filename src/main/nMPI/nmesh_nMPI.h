@@ -15,6 +15,9 @@
   #define nMPI_CHECK_ERROR(n) (n)
 #endif
 
+/* Macro that checks for MPI errors */
+#define MCK1(n) nMPI_CHECK_ERROR(n)
+
 /* Macro to check if current pthread is the one that ran MPI_Init */
 #ifdef MPI_THREAD_CHECK
   #define nMPI_PTHREAD_IS_MPI_INIT_PTHREAD() \

@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   if(main_ncalls <= 1)
   {
     /* init MPI */
-    MCK( nMPI_Init(&argc, &argv) );
+    MCK1( nMPI_Init(&argc, &argv) );
     wait_for_debugger_if_NMESH_MPI_DEBUG();
     MCK( nMPI_Comm_dup(nMPI_COMM_WORLD, &(main_comm)) );
     MCK( nMPI_Comm_set_name(main_comm, "WORLD") );
