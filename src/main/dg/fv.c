@@ -231,7 +231,7 @@ void fv_divf(tNode *node, tVarList *vldivf, tVarList *vlq,
     rec1d_m = rec1d_m_WENO3_2g;
     nghosts = 1;
     errorexit("after /* get nbsurf and ajsurf already */ add:\n"
-              "if(nghosts) get_all_vl_surfaces(node,amr->vlSurfExch);");
+              "if(nghosts) get_all_vl_surfaces(node,amr->vlSurfExch, 3);");
     break;
   default:
     errorexit("unknown DGglobals->fv_rec_mode");
@@ -284,7 +284,7 @@ void fv_divf(tNode *node, tVarList *vldivf, tVarList *vlq,
       d_info_midnorm = DGINFO_NULL;
 
     /* get nbsurf and ajsurf already */
-    //if(nghosts || add_surface_fluxes) get_all_vl_surfaces(node, amr->vlSurfExch);
+    //if(nghosts || add_surface_fluxes) get_all_vl_surfaces(node, amr->vlSurfExch, 3);
     //for MPI_THREAD_FUNNELED we should call get_all_vl_surfaces_mesh earlier
     //so that get_all_vl_surfaces is not needed here!!!
 
@@ -806,7 +806,7 @@ void fv_divf__old(tNode *node, tVarList *vldivf, tVarList *vlq,
       d->info = DGINFO_NULL;
 
     /* get nbsurf and ajsurf already */
-    if(nghosts || add_surface_fluxes) get_all_vl_surfaces(node, amr->vlSurfExch);
+    if(nghosts || add_surface_fluxes) get_all_vl_surfaces(node, amr->vlSurfExch, 3);
 
     /* add fluxes in each direction to RHS */
     for(dir=0; dir<3; dir++)

@@ -620,8 +620,12 @@ void free_dat_reqs_after_Waitall_com_send(tNode *node)
   }
 }
 
-/* get nbsurf from all faces and variables for this node out of buffers */
-void get_all_vl_surfaces(tNode *node, tVarList *vls)
+/* Get nbsurf from all faces and variables for this node out of buffers.
+   mode=1:    wait for nbsurf
+   mode=2:    interp with set_ajsurf_vl
+   mode=1|2:  wait for nbsurf, then interp with set_ajsurf_vl
+*/
+void get_all_vl_surfaces(tNode *node, tVarList *vls, int mode)
 {
   int face, ni;
   tDat *dat = node->dat;
@@ -634,14 +638,14 @@ void get_all_vl_surfaces(tNode *node, tVarList *vls)
   for(face=0; face<6; face++)
   {
     /* get nbsurf for each neighbor */
-    for(ni=0; ni<node->nfnb[face]; ni++)
-    {
-      wait_surfaces_vl(node,vls, face, ni);
-    }
+    if(mode & 1)
+      for(ni=0; ni<node->nfnb[face]; ni++)
+        wait_surfaces_vl(node,vls, face, ni);
 
     /* set ajsurf on this nodeface via interpolation */
-    set_ajsurf_vl(node, vls, face);
-    /* FIXME: if we use formylnodes_noomp to call get_all_vl_surfaces, it might
+    if(mode & 2)
+      set_ajsurf_vl(node, vls, face);
+    /* NOTE: if we use formylnodes_noomp to call get_all_vl_surfaces, it might
        be better to later call set_all_vl_ajsurf_mesh instead of using the
        set_ajsurf_vl above. */
 
@@ -650,8 +654,8 @@ void get_all_vl_surfaces(tNode *node, tVarList *vls)
     //free_nbsurf_only_vl(node, face);
   }
 
-  /* signal that nb. surfaces on this node have been received now */
-  dat->surfs_set = 1;
+  /* signal that nb surfaces on this node have been received now */
+  if(mode & 2) dat->surfs_set = 1;
 }
 
 /* get nbsurf for all nodes out of buffers and free the buffers */
@@ -666,7 +670,7 @@ void get_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls)
     tNode *node = MyLnode;
 
     loadtimer_start(node);  /* time interp in set_ajsurf_vl */
-    get_all_vl_surfaces(node, vls);
+    get_all_vl_surfaces(node, vls, 3);
     loadtimer_stop(node);
   }
   /*^--get_all_vl_surfaces calls nMPI_Wait_com_recv and set_ajsurf_vl.
@@ -1767,7 +1771,7 @@ void request_all_vl_surfaces__UNFINISHED(tNode *node, tVarList *vl)
 /* get surfaces on one node for a varlist */
 void get_all_vl_surfaces__UNFINISHED(tNode *node, tVarList *vl)
 {
-  get_all_vl_surfaces(node, vl);
+  get_all_vl_surfaces(node, vl, 3);
   free_dat_reqs_after_Waitall_com_send(node); //not needed if we use MPI windows
 }
 
