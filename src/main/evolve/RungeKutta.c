@@ -28,6 +28,8 @@ void evolve_RK4_mesh(tMesh *mesh)
   int redo_substep = Getv(Par("evolve_redo_troubled"), "substep");
   int nrs = 0; //counts how many substep were redone
 
+  TIMER_START;
+
   pVLList_copy(u_p, u, vlcopy,0);             // u_p = u
   pVLList_copy(w, u, vlcopy,0);               // w = u
   mesh->time = t;
@@ -79,6 +81,8 @@ void evolve_RK4_mesh(tMesh *mesh)
 
   /* The new u is not limited yet!
      A final evolve_limiter_mesh(mesh, u, 0) is called in evolve_myln */
+
+  TIMER_STOP;
 }
 
 /* Euler step */
@@ -93,6 +97,8 @@ void evolve_Euler_mesh(tMesh *mesh)
   pVLList *w   = evosys->w;
   int redo_substep = Getv(Par("evolve_redo_troubled"), "substep");
   int nrs = 0; //counts how many substep were redone
+
+  TIMER_START;
 
   pVLList_copy(u_p, u, vlcopy,0);         // u_p = u
   pVLList_copy(w, u, vlcopy,0);           // w = u
@@ -112,6 +118,8 @@ void evolve_Euler_mesh(tMesh *mesh)
 
   /* The new u is not limited yet!
      A final evolve_limiter_mesh(mesh, u, 0) is called in evolve_myln */
+
+  TIMER_STOP;
 }
 
 /* third order strong stability preserving Runge-Kutta scheme from
@@ -138,6 +146,8 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList *w   = evosys->w;
   int redo_substep = Getv(Par("evolve_redo_troubled"), "substep");
   int nrs = 0; //counts how many substeps were redone
+
+  TIMER_START;
 
   //tNode *node = node_from_nodename(mesh, "0_366");
   //tPoint pt[] =  {{.node=node, .ijk=17}};
@@ -185,6 +195,8 @@ void evolve_sspRK3_mesh(tMesh *mesh)
 
   /* The new u is not limited yet!
      A final evolve_limiter_mesh(mesh, u, 0) is called in evolve_myln */
+
+  TIMER_STOP;
 }
 
 /* return number of substeps an RK scheme takes */
