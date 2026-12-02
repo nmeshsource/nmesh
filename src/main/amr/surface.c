@@ -828,7 +828,7 @@ void set_ajsurf_vl(tNode *node, tVarList *vls, int f)
                         const double *x_p, const double *w_interp);
   if(!dat) return;
 
-  TIMER_START;
+  //TIMER_START;
 
   /* if there is only 1 neighbor we may not need to interpolate */
   if(nnb == 1)
@@ -1362,7 +1362,8 @@ Res[ni]->d[ll], s->mysurf->d[ll]);
   free_array(Cp[0]);
 
 end_set_ajsurf_vl:
-  TIMER_STOP;
+  //TIMER_STOP;
+  return;
 }
 
 
