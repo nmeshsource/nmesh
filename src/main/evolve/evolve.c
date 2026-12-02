@@ -759,6 +759,8 @@ int evolve_output_timers(tMesh *mesh)
     double EVOLVE_time = timer_get_dtime("EVOLVE-time", 1);
     double rank_loadtime;
 
+    TIMER_START;
+
     /* open file */
     snprintf(f, 100, "%%s/evolve_timers.%%0%dd", (int) log10(nMPI_size())+1);
     snprintf(s, 1000, f, outdir, nMPI_rank());
@@ -797,6 +799,8 @@ int evolve_output_timers(tMesh *mesh)
     }
     fprintf(fp, "\n");
     fclose(fp);
+
+    TIMER_STOP;
   }
   return 0;
 }
