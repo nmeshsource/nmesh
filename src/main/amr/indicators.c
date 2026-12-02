@@ -80,11 +80,13 @@ void free_all_indc_for_vl(tNode *node, tVarList  *vl)
 /* free all indc on all nodes in the mesh */
 void free_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     free_all_indc_for_vl(node, vl);
   }
+  TIMER_STOP;
 }
 
 
@@ -140,11 +142,13 @@ int init_myindc_for_vl(tNode *node, tVarList  *vl, int nvals)
 /* init all indc on all nodes in the mesh for a varlist */
 void init_all_myln_myindc_for_vl(tMesh *mesh, tVarList  *vl, int nvals)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     init_myindc_for_vl(node, vl, nvals);
   }
+  TIMER_STOP;
 }
 
 

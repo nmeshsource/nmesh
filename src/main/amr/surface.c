@@ -280,11 +280,13 @@ int set_all_vl_mysurf(tNode *node, tVarList *vls)
 /* set all surfaces on all nodes in the mesh */
 void set_all_vl_mysurf_mesh(tMesh *mesh, tVarList *vls)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     set_all_vl_mysurf(node, vls);
   }
+  TIMER_STOP;
 }
 
 
@@ -1488,11 +1490,13 @@ void set_all_vl_ajsurf(tNode *node, tVarList *vls)
 /* get nbsurf for all nodes out of buffers and free the buffers */
 void set_all_vl_ajsurf_mesh(tMesh *mesh, tVarList *vls)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     set_all_vl_ajsurf(node, vls);
   }
+  TIMER_STOP;
 }
 
 
@@ -1573,11 +1577,13 @@ void free_all_vl_nbsurf_only(tNode *node, tVarList *vls)
 /* free nbsurf on all nodes in the mesh */
 void free_all_vl_nbsurf_only_mesh(tMesh *mesh, tVarList *vls)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     free_all_vl_nbsurf_only(node, vls);
   }
+  TIMER_STOP;
 }
 
 
