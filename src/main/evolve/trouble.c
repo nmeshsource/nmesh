@@ -133,6 +133,8 @@ int evolve_read_trouble_score_mesh(tMesh *mesh)
 {
   int Max_trb, max_trb=INT_MIN;
   int Min_trb, min_trb=INT_MAX;
+
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   /* now find rank-local max of node->dat->info->trbl_score */
@@ -151,6 +153,8 @@ int evolve_read_trouble_score_mesh(tMesh *mesh)
   /* Min over all ranks */
   Min_trb = min_trb;
   MCK( nMPI_Allreduce(&min_trb, &Min_trb, 1, nMPI_INT, nMPI_MIN) );
+
+  TIMER_STOP;
 
   /* if there is bad trouble somewhere */
   if(Max_trb>0)
@@ -292,6 +296,7 @@ void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
   tVarList *vl_extrap;
   int order, scheme;
 
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   /* free surfaces & indc since they will change now anyway */
@@ -369,6 +374,8 @@ void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
 
   /* balance load, now that some nodes use a different method */
   //FIXME: do something better than simple_load_balance
+
+  TIMER_STOP;
 }
 
 /* set u = u_p, and then switch to fv */
