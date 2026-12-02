@@ -151,6 +151,8 @@ int amr_zero_all_patgroup_npg_pg0(tMesh *mesh)
    formyelms(mesh) MPIexchange_init(MyElm); */
 void MPIexchange_init_all_myln(tMesh *mesh)
 {
+  TIMER_START;
+
   if(PR) PRFs(":\n");
 
   /* setup varlist that contains all vars that have surfaces */
@@ -167,6 +169,7 @@ void MPIexchange_init_all_myln(tMesh *mesh)
   default:
     errorexit("unknown value in amr_MPIexchange");
   }
+  TIMER_STOP;
 }
 /* init exchange on just one elm */
 void MPIexchange_init(tElm *elm)
@@ -190,6 +193,7 @@ void MPIexchange_init(tElm *elm)
    formyelms(mesh) MPIexchange_set_localdata(MyElm); */
 void MPIexchange_set_all_myln_localdata(tMesh *mesh)
 {
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   if(amr->vlSurfExch==NULL) errorexit("amr->vlSurfExch is not set");
@@ -204,6 +208,7 @@ void MPIexchange_set_all_myln_localdata(tMesh *mesh)
   default:
     errorexit("unknown value in amr_MPIexchange");
   }
+  TIMER_STOP;
 }
 /* set some local data on just one elm */
 void MPIexchange_set_localdata(tElm *elm)
@@ -226,6 +231,7 @@ void MPIexchange_set_localdata(tElm *elm)
 /* request exchange */
 void MPIexchange_request_all_myln_data(tMesh *mesh)
 {
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   if(amr->vlSurfExch==NULL) errorexit("amr->vlSurfExch is not set");
@@ -241,11 +247,13 @@ void MPIexchange_request_all_myln_data(tMesh *mesh)
   default:
     errorexit("unknown value in amr_MPIexchange");
   }
+  TIMER_STOP;
 }
 
 /* get buffers */
 void MPIexchange_get_all_myln_data(tMesh *mesh)
 {
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   if(amr->vlSurfExch==NULL) errorexit("amr->vlSurfExch is not set");
@@ -261,11 +269,13 @@ void MPIexchange_get_all_myln_data(tMesh *mesh)
   default:
     errorexit("unknown value in amr_MPIexchange");
   }
+  TIMER_STOP;
 }
 
 /* clean up after MPIexchange */
 void MPIexchange_free_all_myln(tMesh *mesh)
 {
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   if(amr->vlSurfExch==NULL) errorexit("amr->vlSurfExch is not set");
@@ -280,6 +290,7 @@ void MPIexchange_free_all_myln(tMesh *mesh)
   default:
     errorexit("unknown value in amr_MPIexchange");
   }
+  TIMER_STOP;
 }
 
 
