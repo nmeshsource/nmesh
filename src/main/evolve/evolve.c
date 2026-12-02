@@ -736,9 +736,11 @@ int EVOLVE_timer_stop(tMesh *mesh)
 /* output EVOLVE timer and the loadtimers */
 int evolve_output_timers(tMesh *mesh)
 {
-  if(Getb(Par("evolve_output_timers")))
+  int evolve_output_timers = Par("evolve_output_timers");
+  if(Getb(evolve_output_timers))
   {
     static int firstcall = 1;
+    static int perelm = 0;
     int size = nMPI_size();
     int nelms = mesh->eidlim[size-1];
     int nmyelms = mesh->nmyelm;
@@ -755,6 +757,7 @@ int evolve_output_timers(tMesh *mesh)
     if(!fp) errorexits("could not open %s", s);
     if(firstcall)
     {
+      perelm = Getv(evolve_output_timers, "perelm");
       fprintf(fp, "#    PhysTime nmyelms   nelms    EVOLVE-time  rank_loadtime"
                   "  elm0_loadtime  elm1_loadtime"
                   "  ...\n");
@@ -763,7 +766,7 @@ int evolve_output_timers(tMesh *mesh)
 
     /* calc total load_Time on this rank */
     rank_loadtime = 0.;
-    formyelms(mesh)
+    formyelms_noomp(mesh)
     {
       tElm *elm = MyElm;
       tDat *dat = elm->dat;
@@ -776,7 +779,7 @@ int evolve_output_timers(tMesh *mesh)
     /* ouput timer data */
     fprintf(fp, "%13g %7d %7d %13gs %13gs",
             mesh->time, nmyelms,nelms, EVOLVE_time, rank_loadtime);
-    formyelms(mesh)
+    if(perelm) formyelms_noomp(mesh)
     {
       tElm *elm = MyElm;
       tDat *dat = elm->dat;
