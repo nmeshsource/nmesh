@@ -231,6 +231,8 @@ int checkpoint_load_stage(tMesh *mesh, const char *outdir_suffix,
   chkpt_on = (Getb(checkpoint) || Getv(checkpoint, "load_mesh"));
   if(!chkpt_on) return 0;
 
+  TIMER_START;
+
   time = getTimeIn_s()/60.;
 
   checkpoint_create_pathnames(mesh, outdir_suffix, &dir,"",
@@ -292,6 +294,7 @@ int checkpoint_load_stage(tMesh *mesh, const char *outdir_suffix,
   free(pats);
   free(pars);
   free(dir);
+  TIMER_STOP;
   return 0;
 }
 
@@ -340,6 +343,8 @@ int checkpoint_save(tMesh *mesh)
   char *dir = cmalloc(pl);
   char *dirp = cmalloc(pl);
   int ret = 0;
+
+  TIMER_START;
 
   /* output filenames */
   snprintf(dir,pl, "%s/%s", outdir, chckpt_dir);
@@ -396,6 +401,7 @@ int checkpoint_save(tMesh *mesh)
   free(pats);
   free(pars);
   free(dirn);
+  TIMER_STOP;
   return ret;
 }
 
