@@ -368,8 +368,6 @@ int findparameterindex(tMesh *mesh, const char *name, int fatal)
   int iS   = mesh->pdb_iStart;
   int i;
 
-  TIMER_START;
-
   if(!name) errorexit("no parameter name");
 
   if( (iS < 0) || (iS >= npdb) ) iS = 0; /* make sure first i is in range */
@@ -383,8 +381,6 @@ int findparameterindex(tMesh *mesh, const char *name, int fatal)
       return i;
 
   if(fatal) errorexits("Could not find parameter \"%s\"", name);
-
-  TIMER_STOP;
 
   /* -1 means par was not found */
   return -1;
@@ -632,8 +628,6 @@ int MeshParGetv_fatal(tMesh *mesh, int i, const char *value, int fatal)
   char *parval;
   int lv, startok, endok;
 
-  TIMER_START;
-
   if(i<0 || i>=mesh->npdb)
   {
     if(fatal) errorexit("parameter with this index does not exist");
@@ -653,8 +647,6 @@ int MeshParGetv_fatal(tMesh *mesh, int i, const char *value, int fatal)
     if ( startok && endok ) return 1;
     parval = s+1;
   }
-
-  TIMER_STOP;
   return 0;
 }
 
