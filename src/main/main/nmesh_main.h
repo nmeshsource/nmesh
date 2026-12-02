@@ -3,8 +3,9 @@
 
 /* use MSTR(x) to transform x into a string, MSTR_OFVAL(x) first evaluates x
    and then makes the result into a string */
-#define MSTR(x) #x
+#define MSTR(...) #__VA_ARGS__
 #define MSTR_OFVAL(x) MSTR(x)
+#define MSTR_OFVALS(...) MSTR(__VA_ARGS__)
 
 /* module rev string */
 #define RevStr(x) str_or_fixedstr_if_reproducible(mesh, MSTR(x), "OMITTED")
