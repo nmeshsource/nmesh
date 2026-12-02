@@ -109,9 +109,11 @@ int amr_print_thread_info(tMesh *mesh)
 #ifdef USE_OMP_TASKLOOP
   printf("  USE_OMP_TASKLOOP is defined.\n");
 #endif
+  printf("  formyelms(mesh) = %s\n", MSTR_OFVAL(formyelms(mesh)));
 #else
   printf("OpenMP pragmas are off.\n");
 #endif
+  prdivider(0);
   return 0;
 }
 
