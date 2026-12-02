@@ -851,8 +851,10 @@ void vlcopy(const void *el, tVarList *v, tVarList *u)
   else
   {
     tMesh *mesh = v->mesh;
+    TIMER_START_NAME("vlcopy-formyelms");
     v->time = u->time;    /* copy time */
     formyelms(mesh) vlcopy(MyElm, v, u);
+    TIMER_STOP_NAME("vlcopy-formyelms");
   }
 }
 
@@ -972,12 +974,14 @@ void vladd(const void *el,
   else
   {
     tMesh *mesh = r->mesh;
+    TIMER_START_NAME("vladd-formyelms");
     formyelms(mesh) vladd(MyElm, r, ca,a, cb,b);
     /* add times as well */
     if(ca == 0 && cb == 0) r->time = 0.0;
     else if(ca == 0)       r->time = cb * b->time;
     else if(cb == 0)       r->time = ca * a->time;
     else                   r->time = ca * a->time + cb * b->time;
+    TIMER_STOP_NAME("vladd-formyelms");
   }
 }
 
@@ -1033,9 +1037,11 @@ void vladdto(const void *el, tVarList *r, const double ca, tVarList *a)
   else
   {
     tMesh *mesh = r->mesh;
+    TIMER_START_NAME("vladdto-formyelms");
     formyelms(mesh) vladdto(MyElm, r, ca,a);
     /* add times as well */
     r->time += ca * a->time;
+    TIMER_STOP_NAME("vladdto-formyelms");
   }
 
 }

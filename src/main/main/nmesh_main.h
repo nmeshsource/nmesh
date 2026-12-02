@@ -358,6 +358,8 @@ struct tTIMER *timer_start(const char *name, int override);
 struct tTIMER *timer_stop(const char *name, int override);
 #define TIMER_START timer_start(__func__, 0)
 #define TIMER_STOP  timer_stop(__func__, 0)
+#define TIMER_START_NAME(name) timer_start(name, 0)
+#define TIMER_STOP_NAME(name)  timer_stop(name, 0)
 double timer_get_time(const char *name, int override);
 double timer_get_dtime(const char *name, int override);
 
