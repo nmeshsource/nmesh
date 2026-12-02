@@ -187,6 +187,7 @@ void evolve_setrhs_mesh(tMesh *mesh, pVLList *rhs, pVLList *u)
   int surfaces_early; /* cannot overlap comm & calc if we need surf data early */
   int ie;
 
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   /* check if there is a single XVOLRHS */
@@ -238,6 +239,8 @@ void evolve_setrhs_mesh(tMesh *mesh, pVLList *rhs, pVLList *u)
   /* loop over all nodes, after MPI data has been received */
   formyelms(mesh)
     evolve_setrhs_SURFRHS(MyElm, rhs, u);
+
+  TIMER_STOP;
 }
 
 /* PRESURF part of evolve_setrhs */
@@ -450,6 +453,8 @@ void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
   int j;
   tVarList *vl;
 
+  TIMER_START;
+
   if(!u) return;
 
   if(PR) PRFs(":\n");
@@ -482,6 +487,8 @@ void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
   formyelms(mesh)
     if(evolve_limiter_needed(MyElm, opt, notroubles))
       evolve_limiter_LIMITER(MyElm, u);
+
+  TIMER_STOP;
 }
 
 /* PRELIM and LIMDATA parts of evolve_limiter_mesh */
@@ -597,6 +604,7 @@ void evolve_setsrc_again_nontroubled_nodes_mesh(tMesh *mesh,
   tEvoSys *evosys = mesh->evosys;
   pVLList *x = evosys->x; /* extra vars needed for LDG */
 
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   formylnodes(mesh)
@@ -638,6 +646,7 @@ void evolve_setsrc_again_nontroubled_nodes_mesh(tMesh *mesh,
              ListEntry(evosys->f[PRELIM],i)(node, evv); */
       }
   }
+  TIMER_STOP;
 }
 
 
