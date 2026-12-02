@@ -386,22 +386,30 @@ void pVLList_set_surfacezones(tMesh *mesh, pVLList *u, int zones)
 /* init structs that are used for node to neighbor node communication */
 int evolve_init_communication_structs(tMesh *mesh)
 {
+  TIMER_START;
+
   /* init node to nb surface exchanges */
   MPIexchange_init_all_myln(mesh);
 
   /* init node to nb indc exchanges */
   init_all_myln_myindc_in_evosys(mesh);
+
+  TIMER_STOP;
   return 0;
 }
 
 /* free structs that are used for node to neighbor node communication */
 int evolve_free_communication_structs(tMesh *mesh)
 {
+  TIMER_START;
+
   /* free indc */
   free_all_myln_myindc_in_evosys(mesh);
 
   /* free surfaces */
   MPIexchange_free_all_myln(mesh);
+
+  TIMER_STOP;
   return 0;
 }
 
