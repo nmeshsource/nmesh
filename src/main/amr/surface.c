@@ -533,8 +533,8 @@ void request_all_vl_surfaces_exchange_mesh(tMesh *mesh, tVarList *vls)
 /* get the nbsurf data out of the MPI buffers */
 /**********************************************************************/
 
-/* get all surfaces from neighbor with index ni at face */
-void get_surfaces_vl(tNode *node, tVarList *vls, int face, int ni)
+/* wait for all surfaces from neighbor with index ni at face */
+void wait_surfaces_vl(tNode *node, tVarList *vls, int face, int ni)
 {
   tNode *nb = node->fnb[face][ni];
   tDat *dat = node->dat;
@@ -636,7 +636,7 @@ void get_all_vl_surfaces(tNode *node, tVarList *vls)
     /* get nbsurf for each neighbor */
     for(ni=0; ni<node->nfnb[face]; ni++)
     {
-      get_surfaces_vl(node,vls, face, ni);
+      wait_surfaces_vl(node,vls, face, ni);
     }
 
     /* set ajsurf on this nodeface via interpolation */
