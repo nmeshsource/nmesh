@@ -113,6 +113,9 @@ int evolve_set_trouble_score_mesh(tMesh *mesh)
 {
   tEvoSys *evosys = mesh->evosys;
   pVLList *u_p = evosys->u_p;
+
+  TIMER_START;
+
   if(PR) PRFs(":\n");
 
   /* collect min/max values of all nodes and their of neighbors */
@@ -124,6 +127,9 @@ int evolve_set_trouble_score_mesh(tMesh *mesh)
     tNode *node = MyLnode;
     evolve_set_trouble_score(node);
   }
+
+  TIMER_STOP;
+
   /* return a global score */
   return evolve_read_trouble_score_mesh(mesh);
 }

@@ -227,6 +227,8 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
   pVLList *w   = evosys->w;
   int li;
 
+  TIMER_START;
+
   /* alloc list to store old dg elms */
   tElm **elms_new = checked_calloc(mesh->nmyelm, sizeof(elms_new[0]));
 
@@ -364,6 +366,8 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
   evolve_switch_troubled_nodes_mesh(mesh);
   // ^-This calls evolve_init_communication_structs and prefine_elms_if_rflag
   //   prefine_elms_if_rflag updates nb-info such as fnb.
+
+  TIMER_STOP;
 }
 
 
