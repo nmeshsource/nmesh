@@ -331,8 +331,13 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       // init indicators for w in new elm
       init_myindc_for_evosys_u_or_w(elm_new, w);
 
-      // let all indicators in new elm point to indicators of old elm.
+      // let indicators for w in new elm point to indicators of old elm.
       indic_copy_nbindc_pointers(elm, elm_new);
+
+      // init & copy indicators for u_p from old elm to new elm
+      forList(u_p, li)
+        indic_init_copy_all_alloc_nbindc_vl(elm, elm_new, ListEntry(u_p,li));
+      // ^--this gives us the full info about u_p
 
       // run RHS funcs again
       if(limit_w) evolve_limiter(elm_new, w, 0);//like evolve_limiter_mesh(mesh, w, 0);
