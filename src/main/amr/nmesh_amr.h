@@ -150,7 +150,7 @@ typedef struct tDAT {
   struct tSURFACE **s[6]; /* list of surfaces needed for data exchange,
                              e.g. s[0]=surfs in -X dir, s[3]=surfs in +Y dir,
                              if s[6][vi]=NULL var vi does not need exchange */
-  int surfs_set;          /* whether all nb surfaces are set (via MPI) */
+  int surfs_set;          /* whether nb and adj surfaces are set (via MPI) */
   int coords_set;         /* whether coord vars are enabled and set */
   struct tCOM *com[6];    /* com for each face */
   struct tINDIC **ic;     /* indicators such as min/max for each var,
