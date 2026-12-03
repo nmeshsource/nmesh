@@ -413,9 +413,32 @@ int evolve_free_communication_structs(tMesh *mesh)
   return 0;
 }
 
+/* init all indc on all elms in the mesh for all varlists in evosys u_p */
+void init_all_myln_myindc_in_evosys_MRS(tMesh *mesh, pVLList *u_p)
+{
+  tEvoSys *evosys = mesh->evosys;
+  int i;
 
-void init_all_myln_myindc_in_evosys_MRS(tMesh *mesh, pVLList *u_p);
+  if(PR) PRFs(":\n");
 
+  /* Init myindc also for u_p to allow for u_p min/max exchange in case a trouble
+     indicator needs this. Here we use limdata_MRS to get min,max,average. */
+  if(u_p)
+  {
+    forList(u_p, i)
+    {
+      tVarList *vl = ListEntry(u_p,i);
+
+      if(ListEntry(evosys->f[TROUBLE],i))
+      {
+        /* NOTE: limdata_MRS(NULL, vl) returns number of data vals we need */
+        int nvals = limdata_MRS(NULL, vl);
+        if(nvals>0)
+          init_all_myln_myindc_for_vl(mesh, vl, nvals);
+      }
+    } /* end forList */
+  }
+}
 
 /* init all indc on all nodes in the mesh for all varlists in evosys */
 void init_all_myln_myindc_in_evosys(tMesh *mesh)
@@ -466,33 +489,6 @@ void init_all_myln_myindc_in_evosys(tMesh *mesh)
   /* Init myindc also for u_p to allow for u_p min/max exchange in case a trouble
      indicator needs this. Here we use limdata_MRS to get min,max,average. */
   init_all_myln_myindc_in_evosys_MRS(mesh, evosys->u_p);
-}
-
-/* init all indc on all elms in the mesh for all varlists in evosys u_p */
-void init_all_myln_myindc_in_evosys_MRS(tMesh *mesh, pVLList *u_p)
-{
-  tEvoSys *evosys = mesh->evosys;
-  int i;
-
-  if(PR) PRFs(":\n");
-
-  /* Init myindc also for u_p to allow for u_p min/max exchange in case a trouble
-     indicator needs this. Here we use limdata_MRS to get min,max,average. */
-  if(u_p)
-  {
-    forList(u_p, i)
-    {
-      tVarList *vl = ListEntry(u_p,i);
-
-      if(ListEntry(evosys->f[TROUBLE],i))
-      {
-        /* NOTE: limdata_MRS(NULL, vl) returns number of data vals we need */
-        int nvals = limdata_MRS(NULL, vl);
-        if(nvals>0)
-          init_all_myln_myindc_for_vl(mesh, vl, nvals);
-      }
-    } /* end forList */
-  }
 }
 
 /* free all indc on all nodes in the mesh for varlists in evosys */
