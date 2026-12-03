@@ -448,6 +448,8 @@ void init_all_myln_myindc_in_evosys(tMesh *mesh)
 
   if(PR) PRFs(":\n");
 
+  //FIXME: I think indc for u may not be needed because we probably only
+  //       use w with the RDMP trouble indicator.
   /* check if evo vars in u need myindc */
   if(evosys->u)
   {
@@ -499,6 +501,7 @@ void free_all_myln_myindc_in_evosys(tMesh *mesh)
 
   if(PR) PRFs(":\n");
 
+  //FIXME: free u stuff only if we alloc it in init_all_myln_myindc_in_evosys
   /* free myindc of u */
   if(evosys->u)
   {
