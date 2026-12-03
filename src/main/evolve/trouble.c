@@ -109,7 +109,7 @@ int evolve_set_trouble_score(tNode *node)
 
 /* determine and set trouble score in each node,
    i.e. set node->dat->info->trbl_score, and then return a global score */
-int evolve_set_trouble_score_mesh(tMesh *mesh, int exch_indc)
+int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
 {
   tEvoSys *evosys = mesh->evosys;
   pVLList *u_p = evosys->u_p;
@@ -119,7 +119,7 @@ int evolve_set_trouble_score_mesh(tMesh *mesh, int exch_indc)
   if(PR) PRFs(":\n");
 
   /* collect min/max values of all nodes and their of neighbors */
-  evolve_collect_u_p_data_mesh(mesh, u_p, exch_indc);
+  if(collect_u_p_data) evolve_collect_u_p_data_mesh(mesh, u_p, 1);
 
   /* loop over all nodes, check for trouble, and node-info trouble score */
   formylnodes(mesh)

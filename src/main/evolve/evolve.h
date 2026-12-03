@@ -58,7 +58,7 @@ void evolve_Euler(tNode *node);
 
 /* trouble.c */
 #define NOTROUBLES 11 /* if accum. trouble<=-NOTROUBLES, we switch to dg */
-int evolve_set_trouble_score_mesh(tMesh *mesh, int exch_indc);
+int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data);
 int evolve_read_trouble_score_mesh(tMesh *mesh);
 void evolve_prepare_do_over_mesh(tMesh *mesh);
 void evolve_InterpToFV_scheme(tMesh *mesh, tRef *ref, int *scheme);

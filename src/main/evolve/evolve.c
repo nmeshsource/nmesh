@@ -449,9 +449,8 @@ int evolve_limiter_needed(tElm *elm, int opt, int notroubles)
 void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
 {
   int notroubles = evolve_notroubles(mesh);
-  //tEvoSys *evosys = mesh->evosys;
-  //int j;
-  int vi;
+  tEvoSys *evosys = mesh->evosys;
+  int j;
   tVarList *vl;
 
   TIMER_START;
@@ -465,18 +464,16 @@ void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
     if(evolve_limiter_needed(MyElm, opt, notroubles))
       evolve_limiter_PRELIM_LIMDATA(MyElm, u);
 
-  /* create varlist that needs MPI exchange */
-  /* OLD: this counts all u with evosys->f[LIMDATA]
+  /* create varlist that needs MPI exchange:
+     add only u, and only if evosys->f[LIMDATA] exists */
   vl = vlalloc(mesh);
   forList(u, j)
   {
     if(ListEntry(evosys->f[LIMDATA],j))
       vlpushvl(vl, ListEntry(u,j)); //add ListEntry(u,j) to vl
-  }  */
-
-  //NEW: FIXME check this!!!
-  /* create varlist that needs MPI exchange:
-     loop over all vars and add all the ones with myindc */
+  }
+  /* ALTERNATIVE: create varlist that needs MPI exchange:
+     loop over all vars and add all the ones with myindc
   vl = vlalloc(mesh);
   for(vi=0; vi<mesh->nvdb; vi++)
   {
@@ -487,9 +484,9 @@ void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
       if((dat) && (dat->ic[vi])) vlpushone(vl, vi);
     }
   }
-  //prvarlist(vl);
-  //printvar_indc(MyElm0, vl->index[0]);
-  //errorexit("stop");
+     ^-- use ALTERNATIVE if we want to consolidate the MPI transfers that
+         evosys->f[LIMDATA] needs with those needed for u_p based RDMP
+         trouble indicator. */
   /* exchange data in indicators (indc) if needed */
   if(VLn(vl)>0)
   {
