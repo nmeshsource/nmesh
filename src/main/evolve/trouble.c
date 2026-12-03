@@ -196,13 +196,13 @@ void evolve_InterpToFV_scheme(tMesh *mesh, tRef *ref, int *scheme)
 /* switch from dg to fv based on node->dat->info->trbl_score flag */
 void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
 {
-  tRef ref[1]; /* for ref info */
+  tRef ref[1] = {0}; /* for ref info */
   int firstit;
   if(PR) PRFs(":\n");
   int force_sav, scheme;
 
-  /* free surfaces & indc since they will change now anyway */
-  evolve_free_communication_structs(mesh);
+  /* free surfaces since they will change now anyway */
+  evolve_free_communication_structs_opt(mesh, 1); //1 means keep indc
 
   /* Set ref to uniform. All nodes with trbl_score>0 should have trbl_ref
      set to uniform already. */
@@ -249,7 +249,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   force_sav = amr->force_interp_scheme;         //backup flag
   amr->force_interp_scheme = scheme;            //set internal amr flag
   /* 2. now call p-refinement from amr */
-  prefine_nodes_if_rflag(mesh, ref);
+  ref->type = P_REFINE; //P_REFINE_KEEP_indc;
+  hp_refine_elms_if_rflag(mesh, ref);
   /* now some aux vars (and others) are not set */
   /* this will be fixed by evolve_setsrc_again_nontroubled_nodes_mesh */
   /* 3. restore amr->force_interp_scheme */
@@ -261,8 +262,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   /* switch on fv on in all uniform nodes and off in all others */
   refine_set_use_fv_true_iff_P_UNIFORM(mesh);
 
-  /* now that nodes are changed re-init surfaces & indc */
-  evolve_init_communication_structs(mesh);
+  /* now that nodes are changed re-init surfaces */
+  evolve_init_communication_structs_opt(mesh, 1); //1 means keep indc
 
   /* balance load, now that some nodes use a different method */
   //FIXME: do something better than simple_load_balance
