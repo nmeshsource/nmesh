@@ -533,8 +533,8 @@ void request_all_vl_surfaces_exchange_mesh(tMesh *mesh, tVarList *vls)
 /* get the nbsurf data out of the MPI buffers */
 /**********************************************************************/
 
-/* wait for all surfaces from neighbor with index ni at face */
-void wait_surfaces_vl(tNode *node, tVarList *vls, int face, int ni)
+/* get all surfaces from neighbor with index ni at face, by just waiting */
+void get_surfaces_vl(tNode *node, tVarList *vls, int face, int ni)
 {
   tNode *nb = node->fnb[face][ni];
   tDat *dat = node->dat;
@@ -636,7 +636,7 @@ void get_all_vl_surfaces(tNode *node, tVarList *vls, int mode)
     /* get nbsurf for each neighbor */
     if(!(dat->surfs_set & 1) && (mode & 1))
       for(ni=0; ni<node->nfnb[face]; ni++)
-        wait_surfaces_vl(node,vls, face, ni);
+        get_surfaces_vl(node,vls, face, ni);
 
     /* set ajsurf on this nodeface via interpolation */
     if(!(dat->surfs_set & 2) && (mode & 2))
@@ -690,7 +690,7 @@ void get_all_vl_surfaces_mesh_opt(tMesh *mesh, tVarList *vls, int opt)
     formylnodes_noomp(mesh)
     {
       tNode *node = MyLnode;
-      loadtimer_start(node); //time all but but wait inside wait_surfaces_vl
+      loadtimer_start(node); //time all but but wait inside get_surfaces_vl
       get_all_vl_surfaces(node, vls, 1); //wait only
       loadtimer_stop(node);
     }
