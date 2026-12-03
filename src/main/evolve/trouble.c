@@ -109,7 +109,7 @@ int evolve_set_trouble_score(tNode *node)
 
 /* determine and set trouble score in each node,
    i.e. set node->dat->info->trbl_score, and then return a global score */
-int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
+int evolve_set_trouble_score_mesh(tMesh *mesh, int exch_indc)
 {
   tEvoSys *evosys = mesh->evosys;
   pVLList *u_p = evosys->u_p;
@@ -119,7 +119,7 @@ int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
   if(PR) PRFs(":\n");
 
   /* collect min/max values of all nodes and their of neighbors */
-  if(collect_u_p_data) evolve_collect_u_p_data_mesh(mesh, u_p);
+  evolve_collect_u_p_data_mesh(mesh, u_p, exch_indc);
 
   /* loop over all nodes, check for trouble, and node-info trouble score */
   formylnodes(mesh)
@@ -412,7 +412,7 @@ void evolve_prepare_do_over_mesh(tMesh *mesh)
 
 /* Set myindc for u_p to get min/max of u_p needed for a RDMP trouble indicator.
    Here we use limdata_MRS to get min,max,average. */
-void evolve_collect_u_p_data_mesh(tMesh *mesh, pVLList *u_p)
+void evolve_collect_u_p_data_mesh(tMesh *mesh, pVLList *u_p, int exch_indc)
 {
   tEvoSys *evosys = mesh->evosys;
   int i;
@@ -433,13 +433,16 @@ void evolve_collect_u_p_data_mesh(tMesh *mesh, pVLList *u_p)
         tNode *node = MyLnode;
         limdata_MRS(node, vl); /* sets min,max,average */
       }
+      /* do MPI exchange of indc */
+      if(exch_indc)
+      {
+        /* initiate indc exchange */
+        request_all_myln_indc_exchange_for_vl(mesh, vl);
+        /* After this we could do work. MPI is now busy sending buffers */
 
-      /* initiate indc exchange */
-      request_all_myln_indc_exchange_for_vl(mesh, vl);
-      /* After this we could do work. MPI is now busy sending buffers */
-
-      /* now get the indicators and wait for MPI buffers if necessary */
-      get_all_myln_indc_for_vl(mesh, vl);
+        /* now get the indicators and wait for MPI buffers if necessary */
+        get_all_myln_indc_for_vl(mesh, vl);
+      }
     }
   } /* end forList */
 }

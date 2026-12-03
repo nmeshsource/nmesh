@@ -379,6 +379,10 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
   // ^-This calls evolve_init_communication_structs and prefine_elms_if_rflag
   //   prefine_elms_if_rflag updates nb-info such as fnb.
 
+  /* now make sure to set u_p locally again,
+     evolve_limiter_mesh will later exchange this local indc info via MPI */
+  evolve_collect_u_p_data_mesh(mesh, u_p, 0);
+
   TIMER_STOP;
 }
 
