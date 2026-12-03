@@ -652,6 +652,8 @@ void free_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl);
 void request_all_myln_indc_exchange_for_vl(tMesh *mesh, tVarList  *vl);
 void get_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl);
 void indic_copy_nbindc_pointers(tElm *elm_src, tElm *elm_dest);
+void indic_init_copy_all_alloc_nbindc_vl(tElm *elm_src, tElm *elm_dest,
+                                         tVarList *vl);
 
 /* refine.c */
 void hp_refine_set_n_pt_typ(tNode *pnode, tRef *ref, int *n, int *pt_typ);
