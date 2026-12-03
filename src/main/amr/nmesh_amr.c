@@ -105,6 +105,7 @@ int nmesh_amr(tMesh *mesh)
   /* MPI related pars */
   AddPar("amr_MPIexchange", "1", "type of MPI exchange we use: "
          "1: surfaces, 2: ghosts");
+  AddPar("amr_MPIsurface_opt", "3", "opt in get_all_vl_surfaces_mesh_opt");
   /* ghost related pars */
   AddPar("amr_nghosts", "1", "number of ghost zones");
   AddPar("amr_N0", "-1", "total number of inner points in dir. 0 "

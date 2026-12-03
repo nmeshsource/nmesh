@@ -657,11 +657,11 @@ void get_all_vl_surfaces(tNode *node, tVarList *vls, int mode)
 /* get nbsurf for all nodes out of buffers and free the buffers
    opt=3:   wait for nbsurf and interp to adj in one formylnodes_noomp
    opt!=3:  1st wait for nbsurf then interp in formylnodes */
-void get_all_vl_surfaces_mesh_opts(tMesh *mesh, tVarList *vls, int opts)
+void get_all_vl_surfaces_mesh_opt(tMesh *mesh, tVarList *vls, int opt)
 {
   TIMER_START;
 
-  switch(opts)
+  switch(opt)
   {
   case 3: /* wait and interp in one formylnodes_noomp loop
              --> call get_all_vl_surfaces with mode=3 */
@@ -709,10 +709,11 @@ void get_all_vl_surfaces_mesh_opts(tMesh *mesh, tVarList *vls, int opts)
   TIMER_STOP;
 }
 
-/* choose opt for get_all_vl_surfaces_mesh_opts */
+/* choose opt for get_all_vl_surfaces_mesh_opt */
 void get_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls)
 {
-  get_all_vl_surfaces_mesh_opts(mesh, vls, 3);
+  int opt = Geti(Par("amr_MPIsurface_opt"));
+  get_all_vl_surfaces_mesh_opt(mesh, vls, opt);
 }
 
 
