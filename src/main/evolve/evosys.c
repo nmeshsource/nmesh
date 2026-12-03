@@ -383,34 +383,48 @@ void pVLList_set_surfacezones(tMesh *mesh, pVLList *u, int zones)
 }
 
 
-/* init structs that are used for node to neighbor node communication */
-int evolve_init_communication_structs(tMesh *mesh)
+/* init structs that are used for node to neighbor node communication:
+   opt=1:    init surfaces
+   opt=2:    init indic
+   opt=1|2:  init both surfaces & indic */
+int evolve_init_communication_structs_opt(tMesh *mesh, int opt)
 {
   TIMER_START;
 
   /* init node to nb surface exchanges */
-  MPIexchange_init_all_myln(mesh);
+  if(opt & 1) MPIexchange_init_all_myln(mesh);
 
   /* init node to nb indc exchanges */
-  init_all_myln_myindc_in_evosys(mesh);
+  if(opt & 2) init_all_myln_myindc_in_evosys(mesh);
 
   TIMER_STOP;
   return 0;
 }
 
-/* free structs that are used for node to neighbor node communication */
-int evolve_free_communication_structs(tMesh *mesh)
+/* free structs that are used for node to neighbor node communication:
+   opt=1:    free surfaces
+   opt=2:    free indic
+   opt=1|2:  free both surfaces & indic */
+int evolve_free_communication_structs_opt(tMesh *mesh, int opt)
 {
   TIMER_START;
 
   /* free indc */
-  free_all_myln_myindc_in_evosys(mesh);
+  if(opt & 2) free_all_myln_myindc_in_evosys(mesh);
 
   /* free surfaces */
-  MPIexchange_free_all_myln(mesh);
+  if(opt & 1) MPIexchange_free_all_myln(mesh);
 
   TIMER_STOP;
   return 0;
+}
+int evolve_init_communication_structs(tMesh *mesh)
+{
+  return evolve_init_communication_structs_opt(mesh, 3);
+}
+int evolve_free_communication_structs(tMesh *mesh)
+{
+  return evolve_free_communication_structs_opt(mesh, 3);
 }
 
 /* init all indc on all elms in the mesh for all varlists in evosys u_p */
