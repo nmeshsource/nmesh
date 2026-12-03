@@ -451,7 +451,8 @@ tIndic *indic_point_to_same_nbindc(tIndic *ic, tIndic *icdest)
 }
 
 /* Copy nbindc pointers from elm_src to elm_dest */
-void indic_copy_nbindc_pointers(tElm *elm_src, tElm *elm_dest)
+void indic_copy_nbindc_pointers_vl(tElm *elm_src, tElm *elm_dest,
+                                   tVarList *vl)
 {
   tDat *dat_src = elm_src->dat;
   tDat *dat_dest = elm_dest->dat;
@@ -460,7 +461,7 @@ void indic_copy_nbindc_pointers(tElm *elm_src, tElm *elm_dest)
   if(!dat_src || !dat_dest) return;
 
   /* loop over vars and copy nbindc of each indic */
-  for(vi=0; vi<dat_dest->nv; vi++)
+  forVind(vl, vi)
     indic_point_to_same_nbindc(dat_src->ic[vi], dat_dest->ic[vi]);
 }
 

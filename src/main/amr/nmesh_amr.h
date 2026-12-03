@@ -651,12 +651,14 @@ void free_indc(tIndic *ic);
 void free_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl);
 void request_all_myln_indc_exchange_for_vl(tMesh *mesh, tVarList  *vl);
 void get_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl);
-void indic_copy_nbindc_pointers(tElm *elm_src, tElm *elm_dest);
+void indic_copy_nbindc_pointers_vl(tElm *elm_src, tElm *elm_dest,
+                                   tVarList *vl);
 void indic_init_copy_all_alloc_nbindc_vl(tElm *elm_src, tElm *elm_dest,
                                          tVarList *vl);
 
 /* refine.c */
 void hp_refine_set_n_pt_typ(tNode *pnode, tRef *ref, int *n, int *pt_typ);
+void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref);
 int resolve_shocks_using_nlim(tMesh *mesh);
 void hrefine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void prefine_elms_if_rflag(tMesh *mesh, tRef *ref);
