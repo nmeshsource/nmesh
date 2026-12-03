@@ -339,7 +339,16 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       // forList(u_p, li)
       //  indic_init_copy_all_alloc_nbindc_vl(elm, elm_new, ListEntry(u_p,li));
       //  ^--This gives us the full info about u_p
-      //     This is unfinished, and didn't work yet.
+      /* The approach of keeping u_p indc is unfinished, and didn't work yet.
+         Part of the implementation to make it work is in the old 839dcd9. Do:
+         git diff 839dcd9 d85da6b
+         to see what we would need to do. But the problem is likely with what
+         hp_refine_elms_if_rflag does, which is so complicated that I gave up.
+         Maybe it changes the order of the nbs??? ...
+         For now we just let u_p indc point to indc in old elm (as for w) */
+      init_myindc_for_evosys_u_or_w(elm_new, u_p);
+      forList(u_p, li)
+        indic_copy_nbindc_pointers_vl(elm, elm_new, ListEntry(u_p,li));
 
       // run RHS funcs again
       if(limit_w) evolve_limiter(elm_new, w, 0);//like evolve_limiter_mesh(mesh, w, 0);
