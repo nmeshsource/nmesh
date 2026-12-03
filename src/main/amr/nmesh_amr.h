@@ -658,7 +658,6 @@ void indic_init_copy_all_alloc_nbindc_vl(tElm *elm_src, tElm *elm_dest,
 
 /* refine.c */
 void hp_refine_set_n_pt_typ(tNode *pnode, tRef *ref, int *n, int *pt_typ);
-void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref);
 int resolve_shocks_using_nlim(tMesh *mesh);
 void hrefine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void prefine_elms_if_rflag(tMesh *mesh, tRef *ref);

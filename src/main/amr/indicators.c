@@ -158,6 +158,8 @@ void init_all_myln_myindc_for_vl(tMesh *mesh, tVarList  *vl, int nvals)
 
 /* for elm locality it is better to always alloc nbindc */
 #define ALWAYS_ALLOC_nbindc
+// for now we do not use ALWAYS_ALLOC_nbindc
+#undef ALWAYS_ALLOC_nbindc
 
 /* get all indcs from neighbors */
 void request_indc_exchange_for_vl(tNode *node, tVarList  *vl)

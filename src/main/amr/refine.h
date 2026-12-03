@@ -10,8 +10,7 @@
 enum
 {
   H_REFINE,            /* do h-refinement */
-  P_REFINE,            /* do p-refinement */
-  P_REFINE_KEEP_indc,  /* do p-refinement, but keep indc in elms */
+  P_REFINE             /* do p-refinement */
 };
 
 /* refinement methods: i.e. vals for var method in tRef */

@@ -188,10 +188,7 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
   INIT_LIST_HEAD(&plist);
 
   /* free surfaces & indc since they will change now anyway */
-  if(ref->type == P_REFINE_KEEP_indc)
-    evolve_free_communication_structs_opt(mesh, 1);
-  else
-    evolve_free_communication_structs(mesh);
+  evolve_free_communication_structs(mesh);
 
   /* loop over list with elms */
   list_for_each_safe(pos, sav, &mesh->myelm_head)
@@ -266,10 +263,7 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
   /* nbelm has elm->n only if we also call amr_get_nbelm_elmheaders */
   amr_get_nbelm_elmheaders(mesh);
   /* now that elms have changed re-init surfaces & indc */
-  if(ref->type == P_REFINE_KEEP_indc)
-    evolve_init_communication_structs_opt(mesh, 1);
-  else
-    evolve_init_communication_structs(mesh);
+  evolve_init_communication_structs(mesh);
 
   /* free all in lists of ef */
   amr_khmap_free_all_lists(ef);
