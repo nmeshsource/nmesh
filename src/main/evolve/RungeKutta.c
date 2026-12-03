@@ -49,7 +49,7 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,0)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1);  nrs++; }
   }
 
@@ -60,7 +60,7 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,0)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1);  nrs++; }
   }
 
@@ -71,7 +71,7 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);      // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,0)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
   }
 
@@ -173,7 +173,7 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);       // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,0)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
   }
 
@@ -185,7 +185,7 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt*2./3., r, vladdto,0);    // u += r dt*2/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,0)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt*2./3., 1);  nrs++; }
   }
 
@@ -336,9 +336,10 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
         indic_copy_nbindc_pointers_vl(elm, elm_new, ListEntry(w,li));
 
       // init & copy indicators for u_p from old elm to new elm
-      forList(u_p, li)
-        indic_init_copy_all_alloc_nbindc_vl(elm, elm_new, ListEntry(u_p,li));
-      // ^--this gives us the full info about u_p
+      // forList(u_p, li)
+      //  indic_init_copy_all_alloc_nbindc_vl(elm, elm_new, ListEntry(u_p,li));
+      //  ^--This gives us the full info about u_p
+      //     This is unfinished, and didn't work yet.
 
       // run RHS funcs again
       if(limit_w) evolve_limiter(elm_new, w, 0);//like evolve_limiter_mesh(mesh, w, 0);

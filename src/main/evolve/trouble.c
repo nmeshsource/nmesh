@@ -249,8 +249,7 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   force_sav = amr->force_interp_scheme;         //backup flag
   amr->force_interp_scheme = scheme;            //set internal amr flag
   /* 2. now call p-refinement from amr */
-  ref->type = P_REFINE; //P_REFINE_KEEP_indc;
-  hp_refine_elms_if_rflag(mesh, ref);
+  prefine_elms_if_rflag(mesh, ref);
   /* now some aux vars (and others) are not set */
   /* this will be fixed by evolve_setsrc_again_nontroubled_nodes_mesh */
   /* 3. restore amr->force_interp_scheme */
