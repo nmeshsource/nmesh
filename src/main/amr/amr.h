@@ -47,6 +47,7 @@ void set_ajsurf_vl(tNode *node, tVarList *vls, int f);
 void free_nbsurf_only_vl(tNode *node, tVarList *vls, int f);
 void copy_ajsurf_from_nbsurf0(tNode *node, tVarList *vls, int f, int nb_f,
                               int intrch, int rev1, int rev2);
+void set_all_vl_ajsurf_mesh(tMesh *mesh, tVarList *vls);
 
 /* load.c */
 void simple_load_balance(tMesh *mesh);
