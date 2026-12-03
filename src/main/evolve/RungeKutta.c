@@ -332,7 +332,8 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       init_myindc_for_evosys_u_or_w(elm_new, w);
 
       // let indicators for w in new elm point to indicators of old elm.
-      indic_copy_nbindc_pointers(elm, elm_new);
+      forList(w, li)
+        indic_copy_nbindc_pointers_vl(elm, elm_new, ListEntry(w,li));
 
       // init & copy indicators for u_p from old elm to new elm
       forList(u_p, li)
