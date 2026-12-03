@@ -86,7 +86,7 @@ int evolve_myln(tMesh *mesh)
     if(redo_substep)
       trouble_score = 0; //signal no trouble here if substeps were already redone
     else
-      trouble_score = evolve_set_trouble_score_mesh(mesh);
+      trouble_score = evolve_set_trouble_score_mesh(mesh, 1);
 
     /* If trouble_score>0 at least some nodes are troubled.
        In this case we switch them to fv and redo the evo step. */

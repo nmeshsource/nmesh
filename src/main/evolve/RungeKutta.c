@@ -38,7 +38,7 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);      // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
   }
 
@@ -49,7 +49,7 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1);  nrs++; }
   }
 
@@ -60,7 +60,7 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1);  nrs++; }
   }
 
@@ -71,7 +71,7 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);      // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
   }
 
@@ -108,7 +108,7 @@ void evolve_Euler_mesh(tMesh *mesh)
   pVLList_addto(u, dt, r, vladdto,0);     // u += r dt
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt, 1);  nrs++; }
   }
 
@@ -162,7 +162,7 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);       // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0)  //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0)  //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
   }
 
@@ -173,7 +173,7 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);       // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
   }
 
@@ -185,7 +185,7 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt*2./3., r, vladdto,0);    // u += r dt*2/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh)>0) //score u after step
+    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
     { evolve_trouble_redo_u_step_mesh(mesh, dt*2./3., 1);  nrs++; }
   }
 
