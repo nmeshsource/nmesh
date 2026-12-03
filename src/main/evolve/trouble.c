@@ -201,8 +201,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   if(PR) PRFs(":\n");
   int force_sav, scheme;
 
-  /* free surfaces since they will change now anyway */
-  evolve_free_communication_structs_opt(mesh, 1); //1 means keep indc
+  /* free surfaces & indc since they will change now anyway */
+  evolve_free_communication_structs(mesh);
 
   /* Set ref to uniform. All nodes with trbl_score>0 should have trbl_ref
      set to uniform already. */
@@ -261,8 +261,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   /* switch on fv on in all uniform nodes and off in all others */
   refine_set_use_fv_true_iff_P_UNIFORM(mesh);
 
-  /* now that nodes are changed re-init surfaces */
-  evolve_init_communication_structs_opt(mesh, 1); //1 means keep indc
+  /* now that nodes are changed re-init surfaces & indc */
+  evolve_init_communication_structs(mesh);
 
   /* balance load, now that some nodes use a different method */
   //FIXME: do something better than simple_load_balance
