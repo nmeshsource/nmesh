@@ -375,6 +375,7 @@ KHASH_MAP_INIT_INT(u32_gptr, void *)
 typedef struct tTIMING {
   double mm1_speed;
   double mm_speed;
+  double load_Time_override; //override load_TimeIn_s measured on each elm
   double myops;  /* myops = speed * myT */
   double ops0;   /* ops0 = \sum_{r=0}^{myrank-1} myops(rank=r) */
   double allops; /* allops = \sum_{r=0}^{size-1} myops(rank=r) */

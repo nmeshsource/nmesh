@@ -101,6 +101,8 @@ int nmesh_amr(tMesh *mesh)
          "one rank exceeds this value");
   AddPar("amr_sibl1to7_weight", "0", "if 0 all 8 siblings are kept on the "
          "same MPI rank, else they can end up on different ranks [0,1]");
+  AddPar("amr_loadbalance_load_Time_override", "", "override load_TimeIn_s"
+         "measured on each elm [anything > 0]");
 
   /* MPI related pars */
   AddPar("amr_MPIexchange", "1", "type of MPI exchange we use: "

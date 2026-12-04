@@ -15,6 +15,7 @@ void printTiming(void)
   printf("Timing->\n");
   printf("  mm1_speed = %g\n", Timing->mm1_speed);
   printf("  mm_speed = %g\n", Timing->mm_speed);
+  printf("  load_Time_override = %g\n", Timing->load_Time_override);
   printf("  myops = %g\n", Timing->myops);
   printf("  ops0 = %g\n", Timing->ops0);
   printf("  allops = %g\n", Timing->allops);
@@ -188,6 +189,7 @@ double timing_get_mm_speed(tMesh *mesh)
 double timing_get_elm_load_TimeIn_s(tElm *elm)
 {
   tMesh *mesh = elm->pat->mesh;
+  double load_Time_override = Timing->load_Time_override;
   double loadTmin = 1e-50;
   double et;
   tDat *dat = elm->dat;
@@ -198,7 +200,8 @@ double timing_get_elm_load_TimeIn_s(tElm *elm)
     double tw;
 
     /* read dat->info->load_TimeIn_s */
-    et = dat->info->load_TimeIn_s;
+    if(load_Time_override <= 0.) et = dat->info->load_TimeIn_s;
+    else                         et = load_Time_override;
     /* if we forgot to measure load_TimeIn_s of elm, just set et=loadTmin */
     if(et <= loadTmin) et = loadTmin;
 
