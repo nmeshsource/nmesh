@@ -21,6 +21,15 @@ Improve trouble score:
  trouble!!!
 +We can take substep back locally and never need to go back for all elements.
 
+-HOWEVER, about 2nd trouble score implementation:
+These take substantial MPI time on every redo substep:
+ evolve_read_trouble_score_mesh <- evolve_set_trouble_score_mesh
+ get_all_myln_indc_for_vl -> evolve_collect_u_p_data_mesh
+*Idea:
++Can I get rid of evolve_set_trouble_score_mesh in evolve_sspRK3_mesh, and
+ just always call evolve_trouble_redo_u_step_mesh ?
++evolve_trouble_redo_u_step_mesh should be cheap if nothing happened
+
 
 Check if interpolation speed can be improved
 ============================================
@@ -44,8 +53,8 @@ Reduce suface communication:
 ============================
 *in the new version we always comute r = RHS(w)
 *for this we need surfaces (and maybe indicators) for w only
--the default (evolve_u_surfaces=yes) creates surfaces for u also.
- I think these are not needed!!!
+-the old default (evolve_u_surfaces=yes) creates surfaces for u also.
+ These are not needed!!!
 *Create surfaces and indicators only for the vars (e.g. w) that need it!!!
 
 *Keep indicators for u_p for all of full RK step. Currently they get reset
