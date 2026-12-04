@@ -7,8 +7,9 @@
 #define PR 0
 
 
-/* use gridpoints from basis/gridpoints.c */
+/* use gridpoints from basis/gridpoints.c and Timing */
 extern tGridPoints gridpoints[1];
+extern tTiming Timing[1];
 
 /*************************************************************************/
 /* global pars */
@@ -43,6 +44,9 @@ int amr_init_global_pars(tMesh *mesh)
   vlfree(amr->vlSurfExch);
   amr->vlSurfExch = vlalloc_AddVarsWithSurfacezones(mesh);
 
+  /* set Timing globals */
+  Timing->load_Time_override = Getd(Par("amr_loadbalance_load_Time_override"));
+
   /* print global vars and pars */
   printf(" amr->elm_nbinfo0 = var_%04d : VarName(amr->elm_nbinfo0) = %s\n",
          amr->elm_nbinfo0, VarName(amr->elm_nbinfo0));
@@ -65,6 +69,7 @@ int amr_init_global_pars(tMesh *mesh)
   printf(" amr->WENO_interp_order = par_%04d :   Geti(amr->WENO_interp_order) = %d\n",
          amr->WENO_interp_order, Geti(amr->WENO_interp_order));
   printf(" amr->vlSurfExch contains %d variables\n", VLn(amr->vlSurfExch));
+  printf(" Timing->load_Time_override = %g\n", Timing->load_Time_override);
 
   /* set amr_n0,... from amr_N0, ... */
   if(Geti(amr_N0)>0)
