@@ -95,3 +95,7 @@ Resolution for reproducible runs
    (of course for real runs we need center1_track=min)
   +if we also want sums like scalarwave1_pi_VolInt.t to be reproducible set:
      amr_loadbalance_hours = -1
+
+*If we turn on amr_loadbalance_hours, load is rebalanced based on timings in
+ each elm. It may be possible to have reproducible load balancing if we set:
+ amr_loadbalance_load_Time_override = 1
