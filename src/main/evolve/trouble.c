@@ -216,9 +216,6 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   if(PR) PRFs(":\n");
   int force_sav, scheme;
 
-  /* free surfaces & indc since they will change now anyway */
-  evolve_free_communication_structs(mesh);
-
   /* Set ref to uniform. All nodes with trbl_score>0 should have trbl_ref
      set to uniform already. */
   /* loop over all nodes, and flag all troubled nodes for uniform grid */
@@ -255,6 +252,14 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   /* get ref->method from my proc to all others */
   refine_synchronize_ref_method(ref);
   //PRF;printref(ref);
+
+  /*NOTE: refine_synchronize_ref_method has a Allreduce too! DAMN!*/
+
+  /* do nothing more if nothing needs to be refine */
+  if(ref->method == REF_METH_DONOTHING) return;
+
+  /* free surfaces & indc since they will change now anyway */
+  evolve_free_communication_structs(mesh);
 
   /* get interp scheme from ref->method */
   evolve_InterpToFV_scheme(mesh, ref, &scheme);
