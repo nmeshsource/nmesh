@@ -24,7 +24,7 @@ extern tEvolveGlobals EvolveGlobals[1];
              if no shock in dg return 0
              if no shock in fv return -1
    Here we also accumulate the 1 and -1 scores and return them */
-int evolve_set_trouble_score(tNode *node)
+int evolve_set_elm_trouble_score(tNode *node)
 {
   tMesh *mesh = node->pat->mesh;
   tEvoSys *evosys = mesh->evosys;
@@ -109,7 +109,7 @@ int evolve_set_trouble_score(tNode *node)
 
 /* determine and set trouble score in each node,
    i.e. set node->dat->info->trbl_score, and then return a global score */
-int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
+void evolve_set_elm_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
 {
   tEvoSys *evosys = mesh->evosys;
   pVLList *u_p = evosys->u_p;
@@ -125,13 +125,28 @@ int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
-    evolve_set_trouble_score(node);
+    evolve_set_elm_trouble_score(node);
   }
 
   TIMER_STOP;
+}
 
-  /* return a global score */
-  return evolve_read_trouble_score_mesh(mesh);
+/* determine and set trouble score in each node,
+   i.e. set node->dat->info->trbl_score, and then return a global score */
+int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
+{
+  int trouble_score;
+
+  TIMER_START;
+
+  /* set score on each elm */
+  evolve_set_elm_trouble_score_mesh(mesh, collect_u_p_data);
+
+  /* calculate a global score */
+  trouble_score = evolve_read_trouble_score_mesh(mesh);
+
+  TIMER_STOP;
+  return trouble_score;
 }
 
 /* read trouble score in each node, and return a global trouble score */

@@ -38,8 +38,8 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);      // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
   }
 
   pVLList_add(w, 1., u_p, dt/2., r, vladd,0); // w  = u_p + r dt/2
@@ -49,8 +49,8 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1) > 0) nrs++;
   }
 
   pVLList_add(w, 1., u_p, dt/2., r, vladd,0); // w  = u_p + r dt/2
@@ -60,8 +60,8 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1) > 0) nrs++;
   }
 
   pVLList_add(w, 1., u_p, dt, r, vladd,0);    // w  = u_p + r dt
@@ -71,8 +71,8 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);      // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
   }
 
   mesh->time = t+dt;                          // we are now at t+dt
@@ -108,8 +108,8 @@ void evolve_Euler_mesh(tMesh *mesh)
   pVLList_addto(u, dt, r, vladdto,0);     // u += r dt
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt, 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt, 1) > 0) nrs++;
   }
 
   mesh->time = t+dt;                      // we are now at t+dt
@@ -162,8 +162,8 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);       // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0)  //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
   }
 
   pVLList_add(w, 1., u_p, dt, r, vladd,0);     // w  = u_p + r dt
@@ -173,8 +173,8 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt/6., r, vladdto,0);       // u += r dt/6
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
   }
 
   pVLList_addto(w, dt, r, vladdto,0);          // w += r dt
@@ -185,8 +185,8 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList_addto(u, dt*2./3., r, vladdto,0);    // u += r dt*2/3
   if(redo_substep)
   {
-    if(evolve_set_trouble_score_mesh(mesh,1)>0) //score u after step
-    { evolve_trouble_redo_u_step_mesh(mesh, dt*2./3., 1);  nrs++; }
+    evolve_set_elm_trouble_score_mesh(mesh,1);
+    if(evolve_trouble_redo_u_step_mesh(mesh, dt*2./3., 1) > 0) nrs++;
   }
 
   mesh->time = t+dt;                           // we are now at t+dt
@@ -230,13 +230,14 @@ int evolve_notroubles(tMesh *mesh)
 /* Redo substep on all elms with elm->dat->info->trbl_score > 0.
    We 1st take prev substep of amount rfac back. Here rfac is e.g. dt/6,
    We limit w only if limit_w=1, before calling RHS. */
-void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
+int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
 {
   tEvoSys *evosys = mesh->evosys;
   pVLList *u   = evosys->u;
   pVLList *u_p = evosys->u_p;
   pVLList *r   = evosys->rhs;
   pVLList *w   = evosys->w;
+  int nmyemls_redone = 0; //number of elms that were redone on this rank
   int li;
 
   TIMER_START;
@@ -324,6 +325,9 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
         // elm is again the old elm. We need this for the next iter of
         // this loop, otherwise set_all_vl_ajsurf gets confused.
         // Below, we insert the new elms!
+
+        /* count how many elms this rank has redone */
+        nmyemls_redone++; //incr should be in crit section
       }
 
       /* NOTE: elm_new->dat now has surfaces, but no indic */
@@ -396,6 +400,7 @@ void evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
   //   prefine_elms_if_rflag updates nb-info such as fnb.
 
   TIMER_STOP;
+  return nmyemls_redone;
 }
 
 
