@@ -274,14 +274,14 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
   if(PR) PRFs(":\n");
   int force_sav, scheme;
 
-  /* set ref to uniform */
-  ref->method = EvolveGlobals->trbl_dg2fv_ref_method;
+  /* do nothing if nothing ever needed to be refined */
+  if(EvolveGlobals->trbl_dg2fv_ref_method == REF_METH_DONOTHING) return;
 
-  /* do nothing more if nothing ever needed to be refined */
-  if(ref->method == REF_METH_DONOTHING) return;
-
-  /* but ref->method can be overridden */
-  if(override_ref_method >= 0) ref->method = override_ref_method;
+  /* Set ref to uniform, or overrride */
+  if(override_ref_method >= 0)
+    ref->method = override_ref_method;
+  else
+    ref->method = EvolveGlobals->trbl_dg2fv_ref_method;
 
   /* do nothing more if nothing needs to be refined */
   if(ref->method == REF_METH_DONOTHING) return;
