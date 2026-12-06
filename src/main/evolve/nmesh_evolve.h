@@ -35,6 +35,7 @@ void free_all_myln_myindc_in_evosys(tMesh *mesh);
 
 /* trouble.c */
 void evolve_set_trbl_ref_methods(int dg2fv_ref_method, int fv2dg_ref_method);
+void evolve_get_trbl_ref_methods(int *dg2fv_ref_method, int *fv2dg_ref_method);
 int evolve_RDMP_trouble(tNode *node, tVarList *vlu, tVarList *vlu_p,
                         double deltafac, double delta0, double epsilon);
 double evolve_Persson_indicator_ncoeffs(tNode *node, int iu, double u_scale,

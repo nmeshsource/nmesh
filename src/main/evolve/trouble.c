@@ -215,6 +215,13 @@ void evolve_set_trbl_ref_methods(int dg2fv_ref_method, int fv2dg_ref_method)
   EvolveGlobals->trbl_fv2dg_ref_method = fv2dg_ref_method;
 }
 
+/* get EvolveGlobals' trbl_fv2dg_ref_method and trbl_dg2fv_ref_method */
+void evolve_get_trbl_ref_methods(int *dg2fv_ref_method, int *fv2dg_ref_method)
+{
+  *dg2fv_ref_method = EvolveGlobals->trbl_dg2fv_ref_method;
+  *fv2dg_ref_method = EvolveGlobals->trbl_fv2dg_ref_method;
+}
+
 /* switch from dg to fv based on EvolveGlobals->trbl_dg2fv_ref_method or
    override_ref_method */
 void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
