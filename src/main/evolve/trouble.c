@@ -222,6 +222,47 @@ void evolve_get_trbl_ref_methods(int *dg2fv_ref_method, int *fv2dg_ref_method)
   *fv2dg_ref_method = EvolveGlobals->trbl_fv2dg_ref_method;
 }
 
+/* check if any TROUBLE func is active */
+int evolve_TROUBLE_active(tMesh *mesh)
+{
+  tEvoSys *evosys = mesh->evosys;
+  pVLList *u = evosys->u;
+  int i;
+  int TROUBLE_active = 0;
+
+  /* check all evo varlist */
+  forList(u, i)
+    if(ListEntry(evosys->f[TROUBLE],i)) TROUBLE_active = 1;
+
+  return TROUBLE_active;
+}
+
+/* set EvolveGlobals' trbl_fv2dg_ref_method and trbl_dg2fv_ref_method
+   based on par evolve_trouble_n_fv,
+   if any module has registered a TROUBLE func */
+int evolve_set_trbl_ref_methods_from_par_if_TROUBLE_active(tMesh *mesh)
+{
+  int TROUBLE_active = evolve_TROUBLE_active(mesh);
+  int evolve_trouble_n_fv = Par("evolve_trouble_n_fv");
+
+  if(TROUBLE_active)
+  {
+    if(Getv(evolve_trouble_n_fv, "n_dg"))
+      evolve_set_trbl_ref_methods(PARENT_n_P_UNIFORM, PARENT_n_P_LGL);
+                                  //uni, same n       //LGL, same n
+    else if(Getv(evolve_trouble_n_fv, "2n_dg"))
+      evolve_set_trbl_ref_methods(PARENT_2n_P_UNIFORM, PARENT_nO2_P_LGL);
+                                  //uni with 2*n       //LGL with n/2
+    else
+      errorexit("evolve_trouble_n_fv has illegal value");
+  }
+  else
+  {
+    evolve_set_trbl_ref_methods(REF_METH_DONOTHING, REF_METH_DONOTHING);
+  }
+  return TROUBLE_active;
+}
+
 /* switch from dg to fv based on EvolveGlobals->trbl_dg2fv_ref_method or
    override_ref_method */
 void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
