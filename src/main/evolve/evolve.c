@@ -119,6 +119,7 @@ int evolve_myln(tMesh *mesh)
        in each elm, we now read it */
     if(redo_substep)
       trouble_score = evolve_read_trouble_score_mesh(mesh);
+    //  trouble_score = evolve_read_local_trouble_score_mesh(mesh);
 
     /* Since this is the end of the evo step (that we now consider
        successful), reset evo_troubled flag here. If any evo trouble

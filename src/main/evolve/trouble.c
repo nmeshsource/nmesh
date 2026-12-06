@@ -149,14 +149,14 @@ int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
   return trouble_score;
 }
 
-/* read trouble score in each node, and return a global trouble score */
-int evolve_read_trouble_score_mesh(tMesh *mesh)
+/* read trouble score in each node, set trb_max & trb_min for this rank */
+int evolve_get_local_trouble_score_mesh(tMesh *mesh,
+                                        int *trb_max, int *trb_min)
 {
-  int Max_trb, max_trb=INT_MIN;
-  int Min_trb, min_trb=INT_MAX;
+  int max_trb=INT_MIN;
+  int min_trb=INT_MAX;
 
   TIMER_START;
-  if(PR) PRFs(":\n");
 
   /* now find rank-local max of node->dat->info->trbl_score */
   formylnodes_noomp(mesh)
@@ -166,6 +166,37 @@ int evolve_read_trouble_score_mesh(tMesh *mesh)
     if(trb>max_trb) max_trb = trb; /* max trouble */
     if(trb<min_trb) min_trb = trb; /* min trouble */
   }
+
+  /* max and min over this ranks */
+  *trb_max = max_trb;
+  *trb_min = min_trb;
+
+  TIMER_STOP;
+
+  /* if there is bad trouble somewhere */
+  if(max_trb>0)
+    return max_trb; /* returns max. trouble value of all nodes */
+  else
+    return min_trb; /* no trouble, return smallest to signal need for dg */
+}
+
+/* read trouble score in each node and return max trouble for this rank */
+int evolve_read_local_trouble_score_mesh(tMesh *mesh)
+{
+  int max_trb, min_trb;
+  return evolve_get_local_trouble_score_mesh(mesh, &max_trb, &min_trb);
+}
+
+/* read trouble score in each node, and return a global trouble score */
+int evolve_read_trouble_score_mesh(tMesh *mesh)
+{
+  int Max_trb, max_trb;
+  int Min_trb, min_trb;
+
+  TIMER_START;
+  if(PR) PRFs(":\n");
+
+  evolve_get_local_trouble_score_mesh(mesh, &max_trb, &min_trb);
 
   /* Max over all ranks */
   Max_trb = max_trb;
