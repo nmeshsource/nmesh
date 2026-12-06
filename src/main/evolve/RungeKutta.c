@@ -7,7 +7,8 @@
 #define PR 0
 
 
-/* use amr vars */
+/* use evolve and amr global vars */
+extern tEvolveGlobals EvolveGlobals[1];
 extern tAMR amr[1];
 
 
@@ -237,6 +238,7 @@ int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
   pVLList *u_p = evosys->u_p;
   pVLList *r   = evosys->rhs;
   pVLList *w   = evosys->w;
+  tRef trbl_ref[1] = {0};
   int nmyemls_redone = 0; //number of elms that were redone on this rank
   int li;
 
@@ -244,6 +246,9 @@ int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
 
   /* alloc list to store old dg elms */
   tElm **elms_new = checked_calloc(mesh->nmyelm, sizeof(elms_new[0]));
+
+  /* get ref method to go from dg to fv */
+  trbl_ref->method = EvolveGlobals->trbl_dg2fv_ref_method;
 
   /* make u_p, w DATAVARs so that they will be interp'd on p-refine */
   forList(u_p, li)
@@ -268,10 +273,10 @@ int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       pVLList_addto(u, -rfac, r, vladdto, elm);  // u -= r rfac
 
       // pick n, pt_typ
-      hp_refine_set_n_pt_typ(elm, elm->dat->info->trbl_ref, n, pt_typ);
+      hp_refine_set_n_pt_typ(elm, trbl_ref, n, pt_typ);
 
       // determine best interp scheme from elm->dat->info->trbl_ref->method
-      evolve_InterpToFV_scheme(mesh, elm->dat->info->trbl_ref, &scheme);
+      evolve_InterpToFV_scheme(mesh, trbl_ref, &scheme);
 
       // 1. set interpolation scheme for local p-refine
       force_sav = elm->dat->info->force_interp_scheme; //backup flag
@@ -285,13 +290,6 @@ int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
       // 3. restore info->force_interp_scheme in both elms
       elm_new->dat->info->force_interp_scheme = force_sav;
       elm->dat->info->force_interp_scheme = force_sav;
-
-      // Since elm_new is now refined we reset its ref method to PARENT_n, which
-      // is a no-op, as far as refinement (and interpolation) is concerned.
-      // Then evolve_switch_troubled_nodes_mesh below will not refine again.
-      // It will however update nb info. That's why we use PARENT_n and not
-      // REF_METH_DONOTHING, which would do nothing at all.
-      elm_new->dat->info->trbl_ref->method = PARENT_n;
 
       // remove all ajsurf of old elm
       free_all_vl_ajsurf_only(elm, amr->vlSurfExch);
@@ -392,10 +390,15 @@ int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
   /* free list itself */
   free(elms_new);
 
+  // Since all new elms are now already refined we override ref method to
+  // PARENT_n, which is a no-op, as far as refinement (and interpolation) is
+  // concerned. Then evolve_switch_troubled_nodes_mesh below will not refine
+  // again. It will however update nb info. That's why we use PARENT_n and
+  // not REF_METH_DONOTHING, which would do nothing at all.
   /* Finally we call p-refine so that nb-info such as fnb gets updated. But
      interp should not happen again since update_node_n_pt_typ (called form
      hp_refine_elms_if_rflag) will notice that n,pt_typ are set already. */
-  evolve_switch_troubled_nodes_mesh(mesh);
+  evolve_switch_troubled_nodes_mesh(mesh, PARENT_n);
   // ^-This calls evolve_init_communication_structs and prefine_elms_if_rflag
   //   prefine_elms_if_rflag updates nb-info such as fnb.
 

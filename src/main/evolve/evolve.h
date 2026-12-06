@@ -8,6 +8,8 @@
 typedef struct {
   int loadtime;                 /* Par("evolve_loadtime") */
   int trouble_BackInterpScheme; /* Par("evolve_trouble_BackInterpScheme") */
+  int trbl_dg2fv_ref_method;    /* DG to FV method, e.g. PARENT_2n_P_UNIFORM */
+  int trbl_fv2dg_ref_method;    /* FV to DG method, e.g. PARENT_nO2_P_LGL */
 } tEvolveGlobals;
 
 
@@ -63,7 +65,7 @@ int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data);
 int evolve_read_trouble_score_mesh(tMesh *mesh);
 void evolve_prepare_do_over_mesh(tMesh *mesh);
 void evolve_InterpToFV_scheme(tMesh *mesh, tRef *ref, int *scheme);
-void evolve_switch_troubled_nodes_mesh(tMesh *mesh);
+void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method);
 void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles);
 void evolve_collect_u_p_data_mesh(tMesh *mesh, pVLList *u_p, int exch_indc);
 int trouble_reset_evo_troubled_mesh(tMesh *mesh);

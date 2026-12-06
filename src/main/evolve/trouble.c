@@ -208,20 +208,25 @@ void evolve_InterpToFV_scheme(tMesh *mesh, tRef *ref, int *scheme)
   }
 }
 
-/* switch from dg to fv based on node->dat->info->trbl_score flag */
-void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
+/* switch from dg to fv based on EvolveGlobals->trbl_dg2fv_ref_method or
+   override_ref_method */
+void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
 {
   tRef ref[1] = {0}; /* for ref info */
-  int firstit;
   if(PR) PRFs(":\n");
   int force_sav, scheme;
 
-  /* Set ref to uniform. All nodes with trbl_score>0 should have trbl_ref
-     set to uniform already. */
+  /* Set ref to uniform, or overrride */
+  if(override_ref_method >= 0)
+    ref->method = override_ref_method;
+  else
+    ref->method = EvolveGlobals->trbl_dg2fv_ref_method;
+
+  /* do nothing more if nothing needs to be refined */
+  if(ref->method == REF_METH_DONOTHING) return;
+
   /* loop over all nodes, and flag all troubled nodes for uniform grid */
-  firstit = 1;
-  ref->method = REF_METH_DONOTHING;
-  formylnodes_noomp(mesh)
+  formylnodes(mesh)
   {
     tNode *node = MyLnode;
 
@@ -230,33 +235,10 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
 
     /* mark troubled nodes as to be refined */
     if(node->dat->info->trbl_score > 0)
-    {
-      tRef *info_ref = node->dat->info->trbl_ref;
-      //if(elmname_is(node, "0_700")) {PRFs(": trbl_ref: ");printref(info_ref);}
-
-      if(!firstit)
-        if(info_ref->method != ref->method)
-          errorexit("nodes with trbl_score > 0 must all have same trbl_ref");
-      firstit = 0;
-
-      /* set ref and node->rflag, since ref is global don't use OpenMP! */
-      ref[0] = info_ref[0];
       node->rflag = ref->method;
-    }
     else
-    {
       node->rflag = 0;
-    }
   }
-
-  /* get ref->method from my proc to all others */
-  refine_synchronize_ref_method(ref);
-  //PRF;printref(ref);
-
-  /*NOTE: refine_synchronize_ref_method has a Allreduce too! DAMN!*/
-
-  /* do nothing more if nothing needs to be refine */
-  if(ref->method == REF_METH_DONOTHING) return;
 
   /* free surfaces & indc since they will change now anyway */
   evolve_free_communication_structs(mesh);
@@ -314,52 +296,37 @@ void evolve_InterpToDG_order_scheme(tMesh *mesh, tRef *ref,
   *order = 12; // should this be a GRHD par that's passed in???
 }
 
-/* switch from fv to dg based on node->dat->info->trbl_score flag */
+/* switch from fv to dg based on EvolveGlobals->trbl_fv2dg_ref_method flag */
 void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
 {
-  tRef ref[1]; /* for ref info */
-  int firstit, order_sav, force_sav;
+  tRef ref[1] = {0}; /* for ref info */
+  int order_sav, force_sav;
   tVarList *vl_extrap;
   int order, scheme;
 
   TIMER_START;
   if(PR) PRFs(":\n");
 
+  /* Set ref to LGL. */
+  ref->method = EvolveGlobals->trbl_fv2dg_ref_method;
+
+  /* do nothing more if nothing needs to be refined */
+  if(ref->method == REF_METH_DONOTHING) return;
+
   /* free surfaces & indc since they will change now anyway */
   evolve_free_communication_structs(mesh);
 
-  /* Set ref to LGL. All nodes with trouble<0 should have trbl_ref
-     set to LGL already. */
   /* loop over all nodes, and flag all non-troubled nodes for LGL grid */
-  firstit = 1;
-  ref->method = REF_METH_DONOTHING;
-  formylnodes_noomp(mesh)
+  formylnodes(mesh)
   {
     tNode *node = MyLnode;
 
     /* mark non-troubled nodes as to be refined */
     if(node->dat->info->trbl_score <= -notroubles)
-    {
-      tRef *info_ref = node->dat->info->trbl_ref;
-      //if(elmname_is(node, "0_700")) {PRFs(": trbl_ref: ");printref(info_ref);}
-
-      if(!firstit)
-        if(info_ref->method != ref->method)
-          errorexit("nodes with trbl_score<=-notroubles must all have same trbl_ref");
-      firstit = 0;
-
-      /* set ref and node->rflag, since ref is global don't use OpenMP! */
-      ref[0] = info_ref[0];
       node->rflag = ref->method;
-    }
     else
-    {
       node->rflag = 0;
-    }
   }
-
-  /* get ref->method from my proc to all others */
-  refine_synchronize_ref_method(ref);
 
   /* get interp order & scheme from BackInterpScheme and ref->method */
   evolve_InterpToDG_order_scheme(mesh, ref, &order, &scheme);
@@ -427,7 +394,7 @@ void evolve_prepare_do_over_mesh(tMesh *mesh)
   }
 
   /* switch nodes based on trouble flag */
-  evolve_switch_troubled_nodes_mesh(mesh);
+  evolve_switch_troubled_nodes_mesh(mesh, -1);
 }
 
 /* Set myindc for u_p to get min/max of u_p needed for a RDMP trouble indicator.
@@ -825,11 +792,13 @@ int evolve_PerssonPmod_trouble_ncoeffs_dg(tNode *node, int iu, double u_scale,
 
   if(fv)
   {
-    /* use trbl_ref to find n_dg and pt_typ_dg*/
-    tRef *ref = node->dat->info->trbl_ref;
+    tRef ref[1] = {0};
     int n_dg[3], pt_typ_dg[3];
     tArray *u_interp;
     int npts, scheme, fv_extrap;
+
+    /* use trbl_fv2dg_ref_method to find n_dg and pt_typ_dg*/
+    ref->method = EvolveGlobals->trbl_fv2dg_ref_method;
 
     /* since evolve_PerssonPmod_array_trouble returns 0 for alpha_fv<0 anyway,
        we do this here already */
