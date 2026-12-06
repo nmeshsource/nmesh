@@ -65,7 +65,6 @@ int evolve_read_trouble_score_mesh(tMesh *mesh);
 void evolve_prepare_do_over_mesh(tMesh *mesh);
 void evolve_InterpToFV_scheme(tMesh *mesh, tRef *ref, int *scheme);
 void evolve_set_trbl_ref_methods(int dg2fv_ref_method, int fv2dg_ref_method);
-void evolve_get_trbl_ref_methods(int *dg2fv_ref_method, int *fv2dg_ref_method);
 int evolve_set_trbl_ref_methods_from_par_if_TROUBLE_active(tMesh *mesh);
 void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method);
 void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles);
