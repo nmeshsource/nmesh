@@ -245,7 +245,9 @@ int advection1_vol_rhs_u(tNode *node, tEvoVars *evv)
   //forpoints(node, i) // zero r[i] to test diss terms only
   //  r[i] = 0.;
 
-  if(node->pt_typ[0] == P_UNIFORM && !(node->dat->info->use_fv))
+  //if(node->pt_typ[0] == P_UNIFORM && !(node->dat->info->use_fv))
+  //NOTE: ignore node->dat->info->use_fv flag since advection1 has no fv
+  if(node->pt_typ[0] == P_UNIFORM)
   {
     //dissipation_add_KO4(node, vlr, vlu, 0.8);
     //dissipation_add_KO_order(node, vlr, vlu, 0.8, 4);
