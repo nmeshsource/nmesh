@@ -178,6 +178,8 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
 
   if(ref->method == REF_METH_DONOTHING) return;
 
+  TIMER_START;
+
   /* table with missing nb info */
   khash_t(u32_gptr) *ef = kh_init(u32_gptr);
 
@@ -271,6 +273,8 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
   /* free hash tables */
   kh_destroy(u32, nbranks);
   kh_destroy(u32_gptr, ef);
+
+  TIMER_STOP;
 }
 
 /* set some nbinfo, record what is missing in ef, and then remove and

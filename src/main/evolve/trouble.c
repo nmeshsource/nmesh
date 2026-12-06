@@ -396,11 +396,11 @@ void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
   tVarList *vl_extrap;
   int order, scheme;
 
-  TIMER_START;
-  if(PR) PRFs(":\n");
-
   /* do nothing if nothing needs to be refined */
   if(EvolveGlobals->trbl_fv2dg_ref_method == REF_METH_DONOTHING) return;
+
+  TIMER_START;
+  if(PR) PRFs(":\n");
 
   /* Set ref to LGL. */
   ref->method = EvolveGlobals->trbl_fv2dg_ref_method;
