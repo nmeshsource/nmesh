@@ -258,6 +258,9 @@ int evolve_set_trbl_ref_methods_from_par_if_TROUBLE_active(tMesh *mesh)
   }
   else
   {
+    /* if there is no active TROUBLE func, make sure nothing happens in funcs
+       like:  evolve_switch_troubled_nodes_mesh
+              evolve_switch_nontroubled_nodes_mesh */
     evolve_set_trbl_ref_methods(REF_METH_DONOTHING, REF_METH_DONOTHING);
   }
   return TROUBLE_active;
