@@ -368,11 +368,11 @@ void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
   TIMER_START;
   if(PR) PRFs(":\n");
 
+  /* do nothing if nothing needs to be refined */
+  if(EvolveGlobals->trbl_fv2dg_ref_method == REF_METH_DONOTHING) return;
+
   /* Set ref to LGL. */
   ref->method = EvolveGlobals->trbl_fv2dg_ref_method;
-
-  /* do nothing more if nothing needs to be refined */
-  if(ref->method == REF_METH_DONOTHING) return;
 
   /* free surfaces & indc since they will change now anyway */
   evolve_free_communication_structs(mesh);
