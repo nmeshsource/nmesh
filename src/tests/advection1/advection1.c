@@ -271,6 +271,7 @@ int advection1_surf_rhs_u(tNode *node, tEvoVars *evv)
   /* get flux terms on surfaces */
   dg_add_surface_fluxes(node, vlr, vlu, NULL,
                         advection1_fluxes_pt, advection1->numflux);
+  //if node->dat->info->use_fv=1 dg_add_surface_fluxes does nothing
 
   /* impose outer BC, if it wasn't done above by advection1_fluxes_pt */
   if(!advection1->outerBC_influxes) advection1_u_BC(node, vlr, vlu);
