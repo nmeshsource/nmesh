@@ -1416,12 +1416,15 @@ ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh)
   double uniform_dtfac = Getd(Par("uniform_dtfac"));
   ulong ret;
 
+  TIMER_START;
+
   /* set elm array */
   alloc_and_set_mesh_myelm(mesh);
 
   /* update elm eids and mesh->eidlim */
   ret = update_elm_eid_dt(mesh, dt, auto_dt, dtfac, uniform_dtfac);
 
+  TIMER_STOP;
   return ret;
 }
 

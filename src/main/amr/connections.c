@@ -1878,11 +1878,13 @@ void amr_elm_nbinfo_set_nnbinfo(tElm *elm, int positive)
 /* call amr_elm_nbinfo_set_nnbinfo for all elms in mesh */
 int amr_elm_nbinfo_set_nnbinfo_mesh(tMesh *mesh, int positive)
 {
+  TIMER_START;
   formyelms(mesh)
   {
     tElm *elm = MyElm;
     amr_elm_nbinfo_set_nnbinfo(elm, positive);
   }
+  TIMER_STOP;
   return 0;
 }
 
@@ -1957,11 +1959,13 @@ void amr_elm_nbinfo_update_eid_locally_using_fnb(tElm *elm)
    mesh->myelm */
 void amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(tMesh *mesh)
 {
+  TIMER_START;
   formyelms(mesh)
   {
     tElm *elm = MyElm;
     amr_elm_nbinfo_update_eid_locally_using_fnb(elm);
   }
+  TIMER_STOP;
 }
 
 
@@ -2447,6 +2451,8 @@ int amr_update_elm_nbinfo_if_nnbinfo_negative_ef(tMesh *mesh,
   int rq0, rq, rq2, srq;
   khiter_t ki;
 
+  TIMER_START;
+
   /* send/recv com to/from other ranks */
   com0 = alloc_com(sizeof(ulong), 1);
 
@@ -2804,6 +2810,7 @@ int amr_update_elm_nbinfo_if_nnbinfo_negative_ef(tMesh *mesh,
      but we keep them negative for now */
   amr_elm_nbinfo_set_nnbinfo_mesh(mesh, 0);
 
+  TIMER_STOP;
   return 0;
 }
 
@@ -2886,6 +2893,8 @@ void amr_erase_all_elm_fnb(tMesh *mesh)
 int amr_elm_nbinfo_to_elm_fnb(tMesh *mesh)
 {
   int rank = nMPI_rank();
+
+  TIMER_START;
 
   formyelms(mesh)
   {
@@ -2999,6 +3008,7 @@ int amr_elm_nbinfo_to_elm_fnb(tMesh *mesh)
     } /* end loop over f */
   }
 
+  TIMER_STOP;
   return 0;
 }
 
@@ -3018,6 +3028,8 @@ int amr_get_nbelm_elmheaders(tMesh *mesh)
   tCom *scom, *rcom;
   ulong ei;
   int rk;
+
+  TIMER_START;
 
   /* mesh->nbelm has all nb-elms about which we have to exchange info */
   for(ei=0; ei<mesh->nnbelm; ei++)
@@ -3127,6 +3139,8 @@ int amr_get_nbelm_elmheaders(tMesh *mesh)
   rows_free(s_elm0, size);
   free(nr_elm0);
   free(ns_elm0);
+
+  TIMER_STOP;
   return 0;
 }
 
@@ -3773,11 +3787,15 @@ void amr_invalidate_nbinfo_of_mesh_nbelm_nbs_ef(tMesh *mesh,
 void amr_remove_mesh_nbelm_ef(tMesh *mesh, int Keep_nbs_fnb,
                               khash_t(u32_gptr) *ef)
 {
+  TIMER_START;
+
   /* record in ef, but keep all pointers */
   amr_invalidate_nbinfo_of_mesh_nbelm_nbs_ef(mesh, ef);
 
   /* make sure nobody has info about elms in nbelm */
   amr_remove_mesh_nbelm(mesh, Keep_nbs_fnb);
+
+  TIMER_STOP;
 }
 
 
