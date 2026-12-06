@@ -317,6 +317,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
   /* do nothing more if nothing needs to be refined */
   if(ref->method == REF_METH_DONOTHING) return;
 
+  TIMER_START;
+
   /* loop over all nodes, and flag all troubled nodes for uniform grid */
   formylnodes(mesh)
   {
@@ -360,6 +362,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
 
   /* balance load, now that some nodes use a different method */
   //FIXME: do something better than simple_load_balance
+
+  TIMER_STOP;
 }
 
 /* set order & scheme to be used for interpolation from FV to DG */
