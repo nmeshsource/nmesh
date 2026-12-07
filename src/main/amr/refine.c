@@ -252,6 +252,17 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
        amr_update_elm_nbinfo_if_nnbinfo_negative
        amr_elm_nbinfo_to_elm_fnb                  */
   update_mesh_myelms_elm_eid_dt(mesh); //needed for amr_elm_nbinfo_to_elm_fnb
+  /* ^-- modify:
+  if(ref->type == P_REFINE) //eids should still be good
+    update_mesh_myelms_elm_eid_dt_opt(mesh, 5);
+  else
+    update_mesh_myelms_elm_eid_dt(mesh);
+
+    we should also add opt arg to hp_refine_elms_if_rflag so that we can
+    say that dt should also not be updated...
+
+    HEY, dt should never be updated within a RK step!!!!
+  */
 
   /* make sure eids in eplocs of amr_elm_nbinfo are updated as well */
   amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(mesh);
