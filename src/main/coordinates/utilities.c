@@ -1261,8 +1261,8 @@ int hmin_is_in_uniform_direction(tNode *node, int *ijk0, int *ijk1)
 
 /* find dt for elm based on the smallest grid spacing hmin,
    return this dt */
-double elm_dt_from_hmin(tElm *elm, int auto_dt,
-                        double dtfac, double uniform_dtfac)
+double elm_calc_dt_from_hmin(tElm *elm, int auto_dt,
+                             double dtfac, double uniform_dtfac)
 {
   double dtm, hmin, dtmax;
   int ijk0[] = {-1}, ijk1[] = {-1};
@@ -1305,7 +1305,7 @@ double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
   if(mesh->dt < node->dt || node->dt <= 0.) node->dt = mesh->dt;
 
   /* get dt for this node */
-  dtm = elm_dt_from_hmin(node, auto_dt, dtfac, uniform_dtfac);
+  dtm = elm_calc_dt_from_hmin(node, auto_dt, dtfac, uniform_dtfac);
 
   if(dtm < node->dt || node->dt <= 0.)
     node->dt = dtm;
