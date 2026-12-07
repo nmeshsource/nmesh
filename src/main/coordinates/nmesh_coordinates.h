@@ -256,6 +256,8 @@ double find_hmin(tNode *node, int *ijk1, int *ijk2);
 double find_min_dt_from_hmin_mesh(tMesh *mesh, int auto_dt,
                                   double dtfac, double uniform_dtfac);
 double set_mesh_dt_and_all_elm_dt(tMesh *mesh, double dt);
+double adapt_elm_dt_and_mesh_dt(tMesh *mesh, int auto_dt,
+                                double dtfac, double uniform_dtfac);
 double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
                                  double uniform_dtfac);
 void set_nodecenter_xyz(tNode *node, double x[3]);

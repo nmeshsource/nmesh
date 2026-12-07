@@ -1326,6 +1326,27 @@ double set_mesh_dt_and_all_elm_dt(tMesh *mesh, double dt)
   return dt;
 }
 
+/* change elm->dt and mesh->dt based on the smallest grid spacing hmin,
+   return this dt  */
+double adapt_elm_dt_and_mesh_dt(tMesh *mesh, int auto_dt,
+                                double dtfac, double uniform_dtfac)
+{
+  double dtm = find_min_dt_from_hmin_mesh(mesh, auto_dt, dtfac,uniform_dtfac);
+
+  if(dtm < mesh->dt)
+  {
+    mesh->dt = dtm;
+    if(PR)
+    {
+      PRF;printf(": setting mesh->dt=%g\n", mesh->dt);
+    }
+  }
+
+  set_all_elm_dt(mesh, mesh->dt); //is this needed???
+
+  return mesh->dt;
+}
+
 /* change node->dt and mesh->dt based on the smallest grid spacing hmin,
    return this dt  */
 double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
