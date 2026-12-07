@@ -1517,29 +1517,7 @@ ulong update_mesh_myelms_elm_eid_dt_opt(tMesh *mesh, int opt)
 /* update array of leaf nodes or elms on this proc, set eid and dt */
 ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh)
 {
-  int Par_dt   = Par("dt");
-  double dt    = Getd(Par_dt);
-  /* auto_dt can be 0,1,2: */
-  int auto_dt  = 1*Getv(Par_dt, "auto") + 2*Getv(Par_dt, "auto2");
-  double dtfac = Getd(Par("dtfac"));
-  double uniform_dtfac = Getd(Par("uniform_dtfac"));
-  ulong ret;
-
-  TIMER_START;
-
-  /* set elm array */
-  alloc_and_set_mesh_myelm(mesh);
-
-  /* update elm eids and mesh->eidlim */
-  //OLD:   ret = update_elm_eid_dt(mesh, dt, auto_dt, dtfac, uniform_dtfac);
-  //NEW start:
-  ret = update_elm_eids(mesh);
-  if(ret)
-    update_mesh_dt_elm_dt(mesh, dt, auto_dt, dtfac, uniform_dtfac);
-  //NEW end.
-
-  TIMER_STOP;
-  return ret;
+  return update_mesh_myelms_elm_eid_dt_opt(mesh, 7);
 }
 
 
