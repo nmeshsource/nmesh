@@ -3,6 +3,9 @@
 /* header file for coupled evolution systems */
 
 
+/* try to avoid the MPI_Allreduce in evolve_read_trouble_score_mesh */
+#define LOCAL_TROUBLE_SCORE
+
 /* structure that holds global evolve pars */
 typedef struct {
   int loadtime;                 /* Par("evolve_loadtime") */
@@ -51,6 +54,8 @@ int evolve_test_analyze(tMesh *mesh);
 void evolve_RK4_mesh(tMesh *mesh);
 void evolve_Euler_mesh(tMesh *mesh);
 void evolve_sspRK3_mesh(tMesh *mesh);
+int evolve_set_trouble_score_redo_substep(tMesh *mesh, int collect_u_p_data,
+                                          double rfac, int limit_w);
 int evolve_notroubles(tMesh *mesh);
 int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w);
 void evolve_RK4(tNode *node);

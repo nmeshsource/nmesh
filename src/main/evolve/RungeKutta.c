@@ -26,7 +26,6 @@ void evolve_RK4_mesh(tMesh *mesh)
   pVLList *u_p = evosys->u_p;
   pVLList *r   = evosys->rhs;
   pVLList *w   = evosys->w;
-  int redo_substep = Getv(Par("evolve_redo_troubled"), "substep");
   int nrs = 0; //counts how many substep were redone
 
   TIMER_START;
@@ -37,44 +36,32 @@ void evolve_RK4_mesh(tMesh *mesh)
   evolve_setrhs_mesh(mesh, r, w);             // r  = RHS(w, t)
   pVLList_copy(u, w, vlcopy,0); //set u=w in case e.g. atmo in RHS reset w
   pVLList_addto(u, dt/6., r, vladdto,0);      // u += r dt/6
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt/6., 1);
 
   pVLList_add(w, 1., u_p, dt/2., r, vladd,0); // w  = u_p + r dt/2
   mesh->time = t+0.5*dt;
   evolve_limiter_mesh(mesh, w, 0);
   evolve_setrhs_mesh(mesh, r, w);             // r  = RHS(w, t+dt/2)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt/3., 1);
 
   pVLList_add(w, 1., u_p, dt/2., r, vladd,0); // w  = u_p + r dt/2
   mesh->time = t+0.5*dt;
   evolve_limiter_mesh(mesh, w, 0);
   evolve_setrhs_mesh(mesh, r, w);             // r  = RHS(w, t+dt/2)
   pVLList_addto(u, dt/3., r, vladdto,0);      // u += r dt/3
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt/3., 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt/3., 1);
 
   pVLList_add(w, 1., u_p, dt, r, vladd,0);    // w  = u_p + r dt
   mesh->time = t+dt;
   evolve_limiter_mesh(mesh, w, 0);
   evolve_setrhs_mesh(mesh, r, w);             // r  = RHS(w, t+dt)
   pVLList_addto(u, dt/6., r, vladdto,0);      // u += r dt/6
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt/6., 1);
 
   mesh->time = t+dt;                          // we are now at t+dt
 
@@ -96,7 +83,6 @@ void evolve_Euler_mesh(tMesh *mesh)
   pVLList *u_p = evosys->u_p;
   pVLList *r   = evosys->rhs;
   pVLList *w   = evosys->w;
-  int redo_substep = Getv(Par("evolve_redo_troubled"), "substep");
   int nrs = 0; //counts how many substep were redone
 
   TIMER_START;
@@ -107,11 +93,8 @@ void evolve_Euler_mesh(tMesh *mesh)
   evolve_setrhs_mesh(mesh, r, w);         // r  = RHS(w, t)
   pVLList_copy(u, w, vlcopy,0); //set u=w in case e.g. atmo in RHS reset w
   pVLList_addto(u, dt, r, vladdto,0);     // u += r dt
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt, 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt, 1);
 
   mesh->time = t+dt;                      // we are now at t+dt
 
@@ -145,7 +128,6 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   pVLList *u_p = evosys->u_p;
   pVLList *r   = evosys->rhs;
   pVLList *w   = evosys->w;
-  int redo_substep = Getv(Par("evolve_redo_troubled"), "substep");
   int nrs = 0; //counts how many substeps were redone
 
   TIMER_START;
@@ -161,22 +143,16 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   evolve_setrhs_mesh(mesh, r, w);              // r  = RHS(w, t)
   pVLList_copy(u, w, vlcopy,0); //set u=w in case e.g. atmo in RHS reset w
   pVLList_addto(u, dt/6., r, vladdto,0);       // u += r dt/6
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt/6., 1);
 
   pVLList_add(w, 1., u_p, dt, r, vladd,0);     // w  = u_p + r dt
   mesh->time = t+dt;                           // c_2=1 from Butcher tab.
   evolve_limiter_mesh(mesh, w, 0);
   evolve_setrhs_mesh(mesh, r, w);              // r  = RHS(w, t+dt)
   pVLList_addto(u, dt/6., r, vladdto,0);       // u += r dt/6
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt/6., 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt/6., 1);
 
   pVLList_addto(w, dt, r, vladdto,0);          // w += r dt
   pVLList_add(w, 0.75, u_p, 0.25, w, vladd,0); // w = 0.75*u_p + 0.25*w
@@ -184,11 +160,8 @@ void evolve_sspRK3_mesh(tMesh *mesh)
   evolve_limiter_mesh(mesh, w, 0);
   evolve_setrhs_mesh(mesh, r, w);              // r  = RHS(w, t+dt/2)
   pVLList_addto(u, dt*2./3., r, vladdto,0);    // u += r dt*2/3
-  if(redo_substep)
-  {
-    evolve_set_elm_trouble_score_mesh(mesh,1);
-    if(evolve_trouble_redo_u_step_mesh(mesh, dt*2./3., 1) > 0) nrs++;
-  }
+
+  nrs += evolve_set_trouble_score_redo_substep(mesh,1, dt*2./3., 1);
 
   mesh->time = t+dt;                           // we are now at t+dt
 
@@ -198,6 +171,29 @@ void evolve_sspRK3_mesh(tMesh *mesh)
      A final evolve_limiter_mesh(mesh, u, 0) is called in evolve_myln */
 
   TIMER_STOP;
+}
+
+/* Get a score and check if we redo a step. */
+int evolve_set_trouble_score_redo_substep(tMesh *mesh, int collect_u_p_data,
+                                          double rfac, int limit_w)
+{
+  int redo_substep = Getv(Par("evolve_redo_troubled"), "substep");
+  int redone = 0;
+
+  if(redo_substep)
+  {
+    #ifdef LOCAL_TROUBLE_SCORE
+    /* get local score after step, redo step */
+    evolve_set_elm_trouble_score_mesh(mesh, collect_u_p_data);
+    if(evolve_trouble_redo_u_step_mesh(mesh, rfac, limit_w) > 0) redone = 1;
+    #else
+    /* get global score after step, and redo step only if trouble */
+    if(evolve_set_trouble_score_mesh(mesh, collect_u_p_data)>0) //score after step
+    { evolve_trouble_redo_u_step_mesh(mesh, rfac, limit_w);  redone = 1; }
+    #endif
+  }
+
+  return redone; // redone=1 if a step was redone locally or globally
 }
 
 /* return number of substeps an RK scheme takes */
