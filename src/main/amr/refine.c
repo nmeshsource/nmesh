@@ -157,6 +157,7 @@ void hrefine_elms_if_rflag(tMesh *mesh, tRef *ref)
 {
   ref->type = H_REFINE;
   hp_refine_elms_if_rflag(mesh, ref);
+  update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
 }
 
 /* p-refine all nodes on all MPI procs if indicated by node->rflag */
@@ -164,6 +165,7 @@ void prefine_elms_if_rflag(tMesh *mesh, tRef *ref)
 {
   ref->type = P_REFINE;
   hp_refine_elms_if_rflag(mesh, ref);
+  update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
 }
 
 
@@ -256,14 +258,9 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
        amr_update_elm_nbinfo_if_nnbinfo_negative
        amr_elm_nbinfo_to_elm_fnb                  */
 
-  /* any refine can change dx and thus dt */
-  update_mesh_dt_elm_dt(mesh);
-  /* ^-- modify:
-    we should also add opt arg to hp_refine_elms_if_rflag so that we can
-    say that dt should also not be updated...
-
-    HEY, dt should never be updated within a RK step!!!!
-  */
+  /* Any refine can change dx and thus dt. So to be safe we could call:
+     update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
+     BUT that is slow. So we do not call it here!!! */
 
   /* make sure eids in eplocs of amr_elm_nbinfo are updated as well */
   amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(mesh);
@@ -485,18 +482,24 @@ void remove_elms_if_rflag(tMesh *mesh, tRef *ref)
   //amr_remove_mesh_nbelm(mesh, 0);
   amr_remove_mesh_nbelm_ef(mesh, 0, ef);
 
-  /* we need to update the list mesh->myelm with alloc_and_set_mesh_myelm.
-     BUT update_mesh_myelms_elm_eid_dt below will call:
-     alloc_and_set_mesh_myelm(mesh); */
+  /* we need to update the list mesh->myelm with alloc_and_set_mesh_myelm */
+  alloc_and_set_mesh_myelm(mesh);
 
   /* Note: Do we need fnb, if further refine/unref happen right after?
            I.e. does amr_invalidate_nbinfo_of_all_nbs work in this case?
            I think so. So if we care about nothing else the stuff below
            is not needed: */
-  /* update_mesh_myelms_elm_eid_dt is needed for both:
+
+  /* some elms have been removed -> we need to update the eids */
+  update_elm_eids(mesh);
+
+  /* alloc_and_set_mesh_myelm, update_elm_eids are needed for both:
        amr_update_elm_nbinfo_if_nnbinfo_negative
        amr_elm_nbinfo_to_elm_fnb                  */
-  update_mesh_myelms_elm_eid_dt(mesh); //needed for amr_elm_nbinfo_to_elm_fnb
+
+  /* Any refine can change dx and thus dt. So to be safe we could call:
+     update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
+     BUT that is slow. So we do not call it here!!! */
 
   /* make sure eids in eplocs of amr_elm_nbinfo are updated as well */
   amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(mesh);
