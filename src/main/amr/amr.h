@@ -14,6 +14,7 @@ ulong alloc_and_set_mesh_myelm(tMesh *mesh);
 void make_and_add_root_elm(tPat *pat, int n[3], int pt_typ[3], int datrank);
 tElm *replace_8localchildren_by_parent(tElm *child0, int n[3], int pt_typ[3],
                                        struct list_head *ch_head);
+ulong update_mesh_myelms_elm_eid(tMesh *mesh);
 
 /* mesh.c */
 int amr_set_use_fv_flag(tMesh *mesh);

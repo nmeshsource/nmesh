@@ -44,8 +44,8 @@ void load_balance(tMesh *mesh, int strategy)
   /* move elms bewteen ranks */
   load_balance_elms(mesh);
   /* We need to update eidlim after load balance moves elms.
-     Fortunately load_balance_elms calls update_mesh_myelms_elm_eid_dt.
-     update_mesh_myelms_elm_eid_dt also calls alloc_and_set_mesh_myelm,
+     Fortunately load_balance_elms calls update_mesh_myelms_elm_eid.
+     update_mesh_myelms_elm_eid also calls alloc_and_set_mesh_myelm,
      so that mesh->myelm is up to date now. */
 
   /* set fnb */
@@ -948,7 +948,7 @@ void load_balance_elms(tMesh *mesh)
   load_exchange_dat_after_moving_elms(mesh);
 
   /* evolve_init_communication_structs needs mesh->myelm */
-  update_mesh_myelms_elm_eid_dt(mesh);
+  update_mesh_myelms_elm_eid(mesh);
   PRF;printf(": --> %lu on this proc\n", mesh->nmyelm);
   //printf(": --> %zu on this proc\n", list_count_nodes(&mesh->myelm_head));
 
