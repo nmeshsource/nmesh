@@ -118,7 +118,11 @@ int evolve_myln(tMesh *mesh)
     /* if redo_substep=1, Evolve_mesh should have set a trouble score
        in each elm, we now read it */
     if(redo_substep)
+      #ifdef GLOBAL_TROUBLE_SCORE
+      trouble_score = evolve_read_trouble_score_mesh(mesh);
+      #else
       trouble_score = evolve_read_local_trouble_score_mesh(mesh);
+      #endif
 
     /* Since this is the end of the evo step (that we now consider
        successful), reset evo_troubled flag here. If any evo trouble
@@ -129,14 +133,21 @@ int evolve_myln(tMesh *mesh)
 
     /* If trouble_score>0 or trouble_score<=-notroubles, some nodes may have
        trbl_score<=-notroubles. We now switch these nodes back to dg. */
-    if(trouble_score<=-notroubles) //all nodes have trbl_score<=0
+    #ifdef GLOBAL_TROUBLE_SCORE
+    if(trouble_score>0 || trouble_score<=-notroubles)
     {
-      PRF;printf(": trouble_score=%d (great) => switch nontroubled elms\n",
-                 trouble_score);
+    #endif
+      if(trouble_score<=-notroubles) //all nodes have trbl_score<=0
+      {
+        PRF;printf(": trouble_score=%d (great) => switch nontroubled elms\n",
+                   trouble_score);
+      }
+      /* switch all nodes with negative enough trbl_score to dg */
+      evolve_switch_nontroubled_nodes_mesh(mesh, notroubles);
+      /* now some aux vars (and others) are not set */
+    #ifdef GLOBAL_TROUBLE_SCORE
     }
-    /* switch all nodes with negative enough trbl_score to dg */
-    evolve_switch_nontroubled_nodes_mesh(mesh, notroubles);
-    /* now some aux vars (and others) are not set */
+    #endif
 
     /* we limit the final u only here */
     evolve_limiter_mesh(mesh, evosys->u, 0);

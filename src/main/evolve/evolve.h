@@ -2,9 +2,9 @@
 /* (c) Wolfgang Tichy 2/2019 */
 /* header file for coupled evolution systems */
 
-
-/* try to avoid the MPI_Allreduce in evolve_read_trouble_score_mesh */
-#define LOCAL_TROUBLE_SCORE
+/* use a global trouble score found via MPI_Allreduce */
+#define GLOBAL_TROUBLE_SCORE
+#undef GLOBAL_TROUBLE_SCORE
 
 /* structure that holds global evolve pars */
 typedef struct {

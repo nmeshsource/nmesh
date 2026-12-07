@@ -182,14 +182,14 @@ int evolve_set_trouble_score_redo_substep(tMesh *mesh, int collect_u_p_data,
 
   if(redo_substep)
   {
-    #ifdef LOCAL_TROUBLE_SCORE
-    /* get local score after step, redo step */
-    evolve_set_elm_trouble_score_mesh(mesh, collect_u_p_data);
-    if(evolve_trouble_redo_u_step_mesh(mesh, rfac, limit_w) > 0) redone = 1;
-    #else
+    #ifdef GLOBAL_TROUBLE_SCORE
     /* get global score after step, and redo step only if trouble */
     if(evolve_set_trouble_score_mesh(mesh, collect_u_p_data)>0) //score after step
     { evolve_trouble_redo_u_step_mesh(mesh, rfac, limit_w);  redone = 1; }
+    #else
+    /* get local score after step, redo step */
+    evolve_set_elm_trouble_score_mesh(mesh, collect_u_p_data);
+    if(evolve_trouble_redo_u_step_mesh(mesh, rfac, limit_w) > 0) redone = 1;
     #endif
   }
 
