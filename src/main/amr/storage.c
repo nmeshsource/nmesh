@@ -1476,6 +1476,44 @@ ulong update_elm_eid_dt(tMesh *mesh, double dt, int auto_dt,
   return eid;
 }
 
+/* update array of leaf nodes or elms on this proc, set eid and dt
+   opt=1:     allocate myelm array
+   opt=2:     update eids
+   opt=4:     update dt
+   opt=1|2|4: allocate myelm, update eids and dt
+   opt=2|4:   update eids and dt */
+ulong update_mesh_myelms_elm_eid_dt_opt(tMesh *mesh, int opt)
+{
+  int alloc_myelm = opt & 1;
+  int update_eids = opt & 2;
+  int update_dt   = opt & 4;
+  int Par_dt   = Par("dt");
+  double dt    = Getd(Par_dt);
+  /* auto_dt can be 0,1,2: */
+  int auto_dt  = 1*Getv(Par_dt, "auto") + 2*Getv(Par_dt, "auto2");
+  double dtfac = Getd(Par("dtfac"));
+  double uniform_dtfac = Getd(Par("uniform_dtfac"));
+  ulong ret = 0;
+
+  TIMER_START;
+
+  /* set elm array */
+  if(alloc_myelm) alloc_and_set_mesh_myelm(mesh);
+
+  /* update elm eids and mesh->eidlim */
+  if(update_eids) ret = update_elm_eids(mesh);
+
+  /* udate dt if we have a good ret from update_elm_eids */
+  if(update_dt)
+  {
+    if(ret || (!update_eids))
+      update_mesh_dt_elm_dt(mesh, dt, auto_dt, dtfac, uniform_dtfac);
+  }
+
+  TIMER_STOP;
+  return ret;
+}
+
 /* update array of leaf nodes or elms on this proc, set eid and dt */
 ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh)
 {
@@ -1503,6 +1541,7 @@ ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh)
   TIMER_STOP;
   return ret;
 }
+
 
 /**********************************************************************/
 /* functions to calculate node IDs */
