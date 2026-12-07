@@ -1339,6 +1339,77 @@ int total_nnodes_in_myln(tMylnodes *myln)
 /**********************************************************************/
 /* functions to update elm->eploc->eid and mesh->eidlim */
 /**********************************************************************/
+
+/* Update elm eids and set mesh->eidlim. */
+ulong update_elm_eids(tMesh *mesh)
+{
+  int size = nMPI_size();
+  int rank = nMPI_rank();
+  int rk;
+  struct list_head *pos;
+  ulong eid;
+
+  /* set all my eids and Bcast my mesh->eidlim to each rank rk */
+  eid = 0;
+  for(rk=0; rk<size; rk++)
+  {
+    if(rk == rank)
+    {
+      /* set my dt info and all my eids */
+      list_for_each(pos, &mesh->myelm_head)
+      {
+        tElm *elm = list_entry(pos, tElm, list);
+
+        ///* save old eid */
+        //elm->oid = elm->eploc->eid;
+
+        /* set my new eid */
+        elm->eploc->eid = eid++;
+      }
+      /* last elm->eploc->eid+1 is eidlim for me */
+      mesh->eidlim[rk] = eid;
+    }
+    /* we use blocking MPI here */
+    MCK( nMPI_Bcast(&(mesh->eidlim[rk]),1, nMPI_UNSIGNED_LONG, rk) );
+    /* This blocks until we get mesh->eidlim[rk] from rank rk. */
+
+    /* update eid to start value for next rk iteration */
+    eid = mesh->eidlim[rk];
+  }
+
+  //for(rk=0; rk<size; rk++)
+  //{ PRF;printf(": rank%d mesh->eidlim[%d]=%lu\n", rank, rk, mesh->eidlim[rk]); }
+
+  return eid;
+}
+
+/* Update elm->dt and mesh->dt if auto_dt!=0 */
+double update_mesh_dt_elm_dt(tMesh *mesh, double dt, int auto_dt,
+                             double dtfac, double uniform_dtfac)
+{
+  double dt_old = mesh->dt;
+  double dt_new;
+
+  if(auto_dt)
+  {
+    if(dt>0.) mesh->dt = dt;
+    else      mesh->dt = DBL_MAX*0.1; /* reset mesh->dt to giant value */
+  }
+
+  /* check if we need to change elm->dt and mesh->dt */
+  if(auto_dt)
+    adapt_elm_dt_and_mesh_dt(mesh, auto_dt, dtfac, uniform_dtfac);
+
+  /* now make sure we use the min dt of all ranks */
+  dt_new = mesh->dt;
+  MCK( nMPI_Allreduce(&dt_new, &(mesh->dt), 1, nMPI_DOUBLE, nMPI_MIN) );
+
+  if(mesh->dt != dt_old)
+  { PRF;printf(": mesh->dt = %g\n", mesh->dt); }
+
+  return mesh->dt;
+}
+
 /* Update elm eids and set mesh->eidlim.
    Also update elm->dt and mesh->dt if auto_dt!=0 */
 ulong update_elm_eid_dt(tMesh *mesh, double dt, int auto_dt,
