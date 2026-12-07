@@ -901,6 +901,7 @@ void hcoarsen_mesh_to_level(tMesh *mesh, int l)
       }
     }
   } while(ref);
+  update_mesh_dt_elm_dt(mesh);
 }
 
 /* h-refine patch number p in mesh */
@@ -938,6 +939,7 @@ void hcoarsen_pat(tMesh *mesh, int p)
     else                elm->rflag = 0;
   }
   remove_elms_if_rflag(mesh, rf);
+  update_mesh_dt_elm_dt(mesh);
   if(PR)
   {
     PRF;printf(": On rank%d mesh is now:\n", nMPI_rank());
@@ -1019,6 +1021,7 @@ void undo_hrefine_pcoarsen_nodes_if_zero_nlim(tMesh *mesh)
     //}
   }
   remove_elms_if_rflag(mesh, ref);
+  update_mesh_dt_elm_dt(mesh);
 
   if(PR)
   {
@@ -1186,6 +1189,9 @@ int hadapt_to_desired_l(tMesh *mesh, int lmax,
   /* the refines/derefines likely caused an imbalance, so balance load */
   PRFs(": final ");
   load_balance(mesh, 1);
+
+  /* update dt once */
+  update_mesh_dt_elm_dt(mesh);
 
   /* zero all rflags */
   refine_set_rflag_forall_nodes(mesh, 0);
