@@ -60,7 +60,7 @@ typedef struct tELOC {
   int p;              /* patch number */
   int l;              /* refinement level of this node */
   char loc[NLOCS];    /* elm location string, giving loc. in patch */
-  unsigned long eid;  /* elm ID, updated by update_mesh_myelms_elm_eid_dt */
+  unsigned long eid;  /* elm ID, updated by update_elm_eids */
 } tEloc;
 
 /* location of an element (or elm) in packed form
@@ -69,7 +69,7 @@ typedef struct tEPLOC {
   unsigned short int p; // patch number (in 2 bytes)
   unsigned char l;      // refinement level of this node (in 1 byte)
   unsigned char ploc[NPBYTES];  // packed loc (3 bits per level)
-  unsigned long eid;    // elm ID, updated by update_mesh_myelms_elm_eid_dt
+  unsigned long eid;    // elm ID, updated by update_elm_eids
 } tEploc;
 
 /* a leaf node or element called elm */
@@ -470,6 +470,7 @@ void update_node_n_pt_typ(tNode *node, int *n, int *pt_typ);
 tDat *alloc_dat(tNode *node);
 void free_dat(tDat *dat);
 tElm *replace_parent_by_8children(tElm *parent, int n[3], int pt_typ[3]);
+double update_mesh_dt_elm_dt(tMesh *mesh);
 ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh);
 ulong calc_elm_lid(tElm *elm);
 ulong calc_local_elm_id(tElm *elm);
