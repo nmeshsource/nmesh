@@ -1294,6 +1294,38 @@ double calc_elm_dt_from_hmin(tElm *elm, int auto_dt,
   return dtm;
 }
 
+/* go over all elms on this rank and return min dt */
+double find_min_dt_from_hmin_mesh(tMesh *mesh, int auto_dt,
+                                  double dtfac, double uniform_dtfac)
+{
+  double dt_min = DBL_MAX; /* set to giant value */
+  formyelms2(mesh, reduction(min:dt_min))
+  {
+    double dt = calc_elm_dt_from_hmin(MyElm, auto_dt, dtfac, uniform_dtfac);
+    if(dt < dt_min) dt_min = dt;
+  }
+  return dt_min;
+}
+
+/* go over all elms on this rank and set their dt */
+double set_all_elm_dt(tMesh *mesh, double dt)
+{
+  formyelms_noomp(mesh) //is one instruction too little to parallelize???
+  {
+    tElm *elm = MyElm;
+    elm->dt = dt;
+  }
+  return dt;
+}
+
+/* go over all elms on this rank and set all dt */
+double set_mesh_dt_and_all_elm_dt(tMesh *mesh, double dt)
+{
+  mesh->dt = dt;
+  set_all_elm_dt(mesh, dt);
+  return dt;
+}
+
 /* change node->dt and mesh->dt based on the smallest grid spacing hmin,
    return this dt  */
 double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,

@@ -253,6 +253,9 @@ double Cart_distance_x0_x1(tNode *node,
                            const double x0[3], const double x1[3]);
 double space_diagonal0_length(tNode *node);
 double find_hmin(tNode *node, int *ijk1, int *ijk2);
+double find_min_dt_from_hmin_mesh(tMesh *mesh, int auto_dt,
+                                  double dtfac, double uniform_dtfac);
+double set_mesh_dt_and_all_elm_dt(tMesh *mesh, double dt);
 double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
                                  double uniform_dtfac);
 void set_nodecenter_xyz(tNode *node, double x[3]);
