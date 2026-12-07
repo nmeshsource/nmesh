@@ -1259,33 +1259,53 @@ int hmin_is_in_uniform_direction(tNode *node, int *ijk0, int *ijk1)
 }
 
 
-/* change node->dt and mesh->dt based on the smallest grid spacing hmin,
-   return this dt  */
-double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
-                                 double uniform_dtfac)
+/* find dt for elm based on the smallest grid spacing hmin,
+   return this dt */
+double elm_dt_from_hmin(tElm *elm, int auto_dt,
+                        double dtfac, double uniform_dtfac)
 {
-  tMesh *mesh = node->pat->mesh;
   double dtm, hmin, dtmax;
   int ijk0[] = {-1}, ijk1[] = {-1};
   int uni;
 
-  if(mesh->dt < node->dt || node->dt <= 0.) node->dt = mesh->dt;
-
   /* get hmin, ijk0, ijk1 */
-  hmin = find_hmin(node, ijk0,ijk1);
+  hmin = find_hmin(elm, ijk0,ijk1);
   dtmax = hmin;
   if(auto_dt==2)
   {
     double dtlim[3];
-    int ret = set_dtlim3_from_corner_ijk0(node, ijk0, dtlim);
+    int ret = set_dtlim3_from_corner_ijk0(elm, ijk0, dtlim);
     if(ret)
       dtmax = min3(dtlim[0],dtlim[1],dtlim[2]);
   }
 
   dtm = dtfac * dtmax;
   /* effectively hmin may be reduced by half if we use fin.vol. (FV) */
-  uni = hmin_is_in_uniform_direction(node, ijk0,ijk1);
+  uni = hmin_is_in_uniform_direction(elm, ijk0,ijk1);
   if(uni) dtm = uniform_dtfac * dtmax;
+
+  if(PR)
+  {
+    PRFs(": ");pr_nodename(elm);
+    printf(" pts=%d,%d: hmin=%g dtmax=%g\n", ijk0[0],ijk1[0], hmin, dtmax);
+    PRF;printf(": uni=%d, setting dtm=%g\n", uni, dtm);
+  }
+
+  return dtm;
+}
+
+/* change node->dt and mesh->dt based on the smallest grid spacing hmin,
+   return this dt  */
+double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
+                                 double uniform_dtfac)
+{
+  tMesh *mesh = node->pat->mesh;
+  double dtm;
+
+  if(mesh->dt < node->dt || node->dt <= 0.) node->dt = mesh->dt;
+
+  /* get dt for this node */
+  dtm = elm_dt_from_hmin(node, auto_dt, dtfac, uniform_dtfac);
 
   if(dtm < node->dt || node->dt <= 0.)
     node->dt = dtm;
@@ -1295,9 +1315,7 @@ double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
     mesh->dt = dtm;
     if(PR)
     {
-      PRFs(": ");pr_nodename(node);
-      printf(" pts=%d,%d: hmin=%g dtmax=%g\n", ijk0[0],ijk1[0], hmin, dtmax);
-      PRF;printf(": uni=%d, setting mesh->dt=%g\n", uni, mesh->dt);
+      PRF;printf(": setting mesh->dt=%g\n", mesh->dt);
     }
   }
   return dtm;
