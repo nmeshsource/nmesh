@@ -145,6 +145,10 @@ int evolve_myln(tMesh *mesh)
       /* switch all nodes with negative enough trbl_score to dg */
       evolve_switch_nontroubled_nodes_mesh(mesh, notroubles);
       /* now some aux vars (and others) are not set */
+
+      /* any switch between dg and fv could have changed min grid spacing,
+         so adjust dt: */
+      if(Getb(Par("evolve_trouble_update_dt"))) update_mesh_dt_elm_dt(mesh);
     #ifdef GLOBAL_TROUBLE_SCORE
     }
     #endif
