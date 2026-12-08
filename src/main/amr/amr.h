@@ -79,7 +79,6 @@ int add_nface(tNode *node, int f, tNode *nb, int nb_f);
 void remove_all_nfaces(tNode *node);
 
 /* refine.c */
-void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void set_children_nbinfo_ef(tElm *child0, tElm *parent,
                             khash_t(u32_gptr) *ef);
 void set_parent_nbinfo_ef(tElm *parent, struct list_head *ch_head,

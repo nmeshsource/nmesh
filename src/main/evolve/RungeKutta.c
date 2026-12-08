@@ -395,8 +395,8 @@ int evolve_trouble_redo_u_step_mesh(tMesh *mesh, double rfac, int limit_w)
      interp should not happen again since update_node_n_pt_typ (called form
      hp_refine_elms_if_rflag) will notice that n,pt_typ are set already. */
   evolve_switch_troubled_nodes_mesh(mesh, PARENT_n);
-  // ^-This calls evolve_init_communication_structs and prefine_elms_if_rflag
-  //   prefine_elms_if_rflag updates nb-info such as fnb.
+  // ^-This calls evolve_init_communication_structs and hp_refine_elms_if_rflag
+  //   hp_refine_elms_if_rflag updates nb-info such as fnb.
 
   TIMER_STOP;
   return nmyemls_redone;

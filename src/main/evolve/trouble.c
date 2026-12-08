@@ -345,7 +345,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
   force_sav = amr->force_interp_scheme;         //backup flag
   amr->force_interp_scheme = scheme;            //set internal amr flag
   /* 2. now call p-refinement from amr */
-  prefine_elms_if_rflag(mesh, ref);
+  ref->type = P_REFINE;
+  hp_refine_elms_if_rflag(mesh, ref);
   /* now some aux vars (and others) are not set */
   /* this will be fixed by evolve_setsrc_again_nontroubled_nodes_mesh */
   /* 3. restore amr->force_interp_scheme */
@@ -445,7 +446,8 @@ void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
   Seti(amr->Lagrange_interp_order, order);      //usually 12 for Lag interp
   /* 2. now call p-refinement from amr */
   rec1d_fv_uface_to_uin_1_if_rflag(mesh, vl_extrap, 0); //extrap to face
-  prefine_nodes_if_rflag(mesh, ref);
+  ref->type = P_REFINE;
+  hp_refine_elms_if_rflag(mesh, ref);
   /* now some aux vars (and others) are not set */
   /* this will be fixed by evolve_setsrc_again_nontroubled_nodes_mesh */
   /* 3. restore par amr_Lagrange_interp_order and amr->force_interp_scheme */

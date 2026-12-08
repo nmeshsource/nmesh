@@ -662,6 +662,7 @@ void hp_refine_set_n_pt_typ(tNode *pnode, tRef *ref, int *n, int *pt_typ);
 int resolve_shocks_using_nlim(tMesh *mesh);
 void hrefine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void prefine_elms_if_rflag(tMesh *mesh, tRef *ref);
+void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void remove_elms_if_rflag(tMesh *mesh, tRef *ref);
 void refine_set_rflag_forall_nodes(tMesh *mesh, int rflag);
 void refine_set_use_fv_if_rflag(tMesh *mesh, int use_fv);
