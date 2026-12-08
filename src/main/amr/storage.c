@@ -1349,6 +1349,8 @@ ulong update_elm_eids(tMesh *mesh)
   struct list_head *pos;
   ulong eid;
 
+  TIMER_START;
+
   /* set all my eids and Bcast my mesh->eidlim to each rank rk */
   eid = 0;
   for(rk=0; rk<size; rk++)
@@ -1380,6 +1382,7 @@ ulong update_elm_eids(tMesh *mesh)
   //for(rk=0; rk<size; rk++)
   //{ PRF;printf(": rank%d mesh->eidlim[%d]=%lu\n", rank, rk, mesh->eidlim[rk]); }
 
+  TIMER_STOP;
   return eid;
 }
 
