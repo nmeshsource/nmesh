@@ -1,50 +1,5 @@
-2 good patch tests:
--------------------
-1.:
-*ini. mesh
-*load balance
-*again set up data like in SurfExchange_test
-*output t=0
-*exchange surfaces
-*output t=1
-*end
-
-2.: (when iterpolation works)
-*ini. mesh
-*load balance
-*set up some data profile
-*output t=0
-*remove some nodes
-*load balance
-*add some nodes
-*load balance
-*remove some nodes
-*load balance
-*output t=1
-*end
-
-
 Things that need to be done urgently:
 =====================================
-*Array ops
- matrix_times_matrix : DONE!
-
-*MPI
- -synchronize ghosts : DONE!
-
-*refine and coarsen
- -interpolate 3d data from and to parent
-  get_parent_data   : DONE!
-  get_children_data : DONE!
- -interpolate 3d data from and to higher level ancestor. We would need this
-  if we add several levels with few points to catch a shock...
-
-*Legendre : DONE!
-
-*some output: DONE!
-
-*test bfaces & fnb:  bfaces seem ok, fnb was missing some nb, but maybe ok now
-
 *2d interpolation
  -interp from ghosts within patch     : DONE!
  -interp from ghosts of other patches : DONE!
@@ -58,44 +13,9 @@ Things that need to be done urgently:
 -allow explicit time dependence in RHS
 -keep open mind about node dependent dt
 
-*decent 2d qnd 3d output: Bernd's XDMF: DONE!
-
-*make some pars to decide what mesh we use: DONE!
-
-*decide which pieces of the RK substep need to be limited!!!
- -in bamps it seems what I call w (and Bernd v) is limited after each
-  substep BUT u itself is limited only at the very end!!!
- ==> for now proceed as in bamps as this looks very reasonable.
-
 *make main/dg: DONE!
  -contains numerical fluxes (e.g. LLF and HLL from hrsc_numflx1d.c)
  -contains DG surface flux F = (f^* - f) * norm
-
-*use main/dg with updated advection1: DONE!
-
-*SSP RK3 from F. Hebert: DONE!
-
-*extend evolve with limiters that transmit info in indicators: DONE!
- -check if MRS limiter works: seems ok.
-
-*minmod and minmodB from K. Schaal: DONE!
-
-*advection Eqn with DG: DONE!
- -check error: adv_conv_*/advection1_u_err_rms.t goes down with increasing n
-
-*flux integral conservation
- -make integrals: DONE!
- -make 3d vol int.: DONE!
-
-*add struct with nfaces: DONE!
-
-*use MPI tags from surface.c also in indicators.c: DONE!
-
-*implement dt calculation: DONE!
-
-*hrefine_nodes_if_rflag needs to call create_children_no_nid_update in an
- order that is the SAME on all procs, otherwise the nfaces and fnb have
- differnt ordering and the nb index ni cannot be used as a MPI tag: DONE!
 
 *checkpointing: DONE!
  -save entire mesh
@@ -117,35 +37,9 @@ Things that need to be done urgently:
  -save these files in checkpoint dir:
   patches.txt, nodes.txt, variables.bin, save_pars.txt
 
-*implement:
- +TOV: DONE!
- +ADM: works for one TOV star
- +EOS: works
-
-*TOVstar with refinement near surface:
- +invent criterion that detects interfaces between vacuum and matter regions
- +1st print ref-criterion in different places to see if it can find the
-  star surface
-
-*implement GRHD:
- -c2p: does something
- -positivity limiters
-   find root for larger P
-   make root finder with upper or lower limit
-   make root finder with fd deriv
- -general limiter
- -check c2p with root finder for Wv as in arXiv:1306.4953
-
-*add evolve_compute_change
- +set u_change = u before evo step: DONE!
- +set u_change = u - u_change after evo step: DONE!
- -should we divide u_change by dt??? ???
-
 *check out:
  Anninos' work, e.g. COSMOSDG: https://iopscience.iop.org/article/10.3847/1538-4365/aa7ff5/pdf
  Dumbser
-
-*implement/test limiters in 1 dir as in Hebert
 
 *what is WENO3 in bamps?
 
@@ -174,11 +68,6 @@ Things that need to be done urgently:
   global conservation & outflow condition
  -there are also works by Dumbser and Canuto about this
 
-*check funs in refine.c
- +MPI part alone seems to work
- +threads alone seem to work if I use critical secs
- -test with MPI + threads
-
 *implement mesh refinement of troubled cells/nodes
  +go from n_old, n_new= 1 + n_old/2, until we reach n_new=1
   but only if newly created node is still troubled
@@ -191,9 +80,7 @@ Things that need to be done urgently:
  -info about gamma pars of GHG
  -add similar neutrino treatment to nmesh
 
-*Burgers
-
-*DG with 2nd oder wave eqn
+*DG with 2nd oder wave eqn: scalarwave2: DONE!
 
 *decide what we use to compute surface fluxes sqrt(det2gamma) or g^ii
 
@@ -223,18 +110,6 @@ Things that need to be done urgently:
  -main/amr/ghostupdate.c should first exchange data in the X-dir, then the
   Y-dir, and finally in the Z-dir. In this way we can communicate data from
   next-next nearest neighbors via the arrays in tSurface.
-
-*GHG may have bugs:
- -since 9d1235bf030f0a I get differnt results
- -Liwei fixed bugs in C3GH, that are probably still in GHG
-
-*GRHD + GHG may have bug
- -In GRHD_vol_rhs.math I use cart_partials_... to set the derivs of the ADM
-  vars alpha, betax, gxx.
- -These are principal terms!!! It may be better if GHG set these ADM derivs
-  from its evolved vars (without using cart_partials_...).
- +"GRHD_set_dalpha_dbeta = no" stops use of cart_partials_... in GRHD
- +since 2964a20 GHG sets ADM metric vars and ALL their first derivs
 
 *GRHD + C3GH has a bug!
  -a fix like 2964a20 for GHG is missing
@@ -266,19 +141,6 @@ Things that need to be done urgently:
  -make dg_add_surface_fluxes_sign also node based: DONE!
   But where should we then call alloc_DGinfo? In it? In evolve_setrhs_mesh?
   In user supplied func?: so far we call it in dg_add_surface_fluxes_sign
- -add test parfiles for:
-  advection*,burger1,scalarwave1,ScalarWave,GRHD,GHG,C3GH,FOCCZ4
- -need to change vol_rhs and surf_rhs funcs in
-  advection*,burger1,scalarwave1,ScalarWave,GRHD,GHG,C3GH,FOCCZ4:
-  +before changes in evolve_setrhs_mesh:
-   ~rewrite mesh based funcs first, so that they loop over nodes and
-    then simply call a node based func. Some var lists such as vldivf or vlpg
-    in GRHD_set_divfluxes (called by vol_rhs) then need to made global.
-   ~this way we can test before evolve_setrhs_mesh changes
-  +could use trick (as in TOVstar_set_boosted_Ein_data_node0) where we call
-   func for entire mesh from node based func, but only do the mesh work when
-   node arg has some particular value (node0).
-
 
 *Inculde Jacobian when interpolating from DG to FV:
  -Nils Deppe says they interpolate uJ not just u if they switch from DG to
@@ -370,7 +232,7 @@ Things that should be done:
 
 *investigate new c2p: https://arxiv.org/abs/2005.01821
 
-*FIXME: for GRHD + GHG: checkpoint saves GRHD cons and most prims + GHG
+*FIXME: for GRHD + GH: checkpoint saves GRHD cons and most prims + GH
  vars. It also saves ADM lapse, shift & 3-metric, but not ADM matter vars.
  So if ham is computed and outputed directly after checkpoint load, the
  result for ham is likely wrong. This is fixed only in the next evo step
@@ -378,10 +240,10 @@ Things that should be done:
  GRHD should probably set ADM matter vars and P in POST_CHECKPOINT_LOAD
 
 *align with C23 standard : DONE!
- FIXME: In nmesh we use "typedef int (*FuncPointer)();". Some funcs
+ FIXME: In nmesh we used to use "typedef int (*FuncPointer)();". Some funcs
  take FuncPointer as args, i.e. one of their args is a func with an
- unspecified number of args. E.g. evolve_SetFun = evolve_SetEvoFun does
- this. This is also used in the POSIX.1-2001 function makecontext:
+ unspecified number of args. This is also used in the POSIX.1-2001 function
+ makecontext:
    void makecontext(ucontext_t *ucp, void (*func)(), int argc, ...);
  I think C2X=C23 is stupid enough to abolish this!!!
 
@@ -498,25 +360,15 @@ How does EinsteinToolkit do its great AMR?
 
 About OpenMP Parallelization:
 =============================
-*currently we use NODELEVEL_Pragma(omp parallel for) in formyelms by
-default
+*currently we have: #undef USE_OMP_TASKLOOP
+ --> we use ELMLEVEL_Pragma(omp parallel for schedule(dynamic,1))
 
-*on supermuc with icc and -O3 NODELEVEL_Pragma(omp parallel for) seems to
- work well. Intel Inspector reports no problems.
+*I noticed data races with c3881cc.
+ In 308252c these were fixed. But after this I'm not sure.
 
-*I have tried to replace this with NODELEVEL_Pragma(omp taskloop), but this
-never worked properly:
--on supermuc with icc and -O3 Intel Inspector reports data races
--on supermuc with icc and just -g Intel Inspector reports only the warning
- "one or more threads in the app. accessed the stack of another thread",
- otherwise it says "No Problems Detected".
--on Koko with icc and -O3 NODELEVEL_Pragma(omp parallel for) and
- NODELEVEL_Pragma(omp taskloop) give different answers for ham and mom. when
- I evolve a single TOV star for a few time steps with GRHD and GHG. For some
- reason the evolved quantities and ADM vars are very close and only ham and
- mom differ a lot.
-+on the other hand on tyrfing with gcc and -O3 -g -fsanitize=thread no
- problems are reported. Why???
-+Also recall that the icc I had on koko had a bug that I wrote some Intel
+*753eb5b produced a funny result with scalarwave2 (i.e. LDG)
+ -run TSAN and ASAN,UBSAN with sw2_Fig1_l_4.par from nmesh_av paper repo
+
++Also recall that the old icc I had on koko had a bug that I wrote some Intel
  engineer in Germany about. This probably explains the OpenMP problems with
  ham and mom on koko.
