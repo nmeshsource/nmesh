@@ -28,7 +28,7 @@ These take substantial MPI time on every redo substep:
 *Idea:
 +Can I get rid of evolve_set_trouble_score_mesh in evolve_sspRK3_mesh, and
  just always call evolve_trouble_redo_u_step_mesh ?
-+evolve_trouble_redo_u_step_mesh should be cheap if nothing happened
+-But evolve_trouble_redo_u_step_mesh is not so cheap if nothing happens...
 
 
 Check if interpolation speed can be improved
