@@ -167,7 +167,7 @@ int evolve_get_local_trouble_score_mesh(tMesh *mesh,
     if(trb<min_trb) min_trb = trb; /* min trouble */
   }
 
-  /* max and min over this ranks */
+  /* max and min over this rank */
   *trb_max = max_trb;
   *trb_min = min_trb;
 
