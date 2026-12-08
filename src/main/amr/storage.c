@@ -1422,8 +1422,11 @@ double update_mesh_dt_elm_dt(tMesh *mesh)
   int auto_dt  = 1*Getv(Par_dt, "auto") + 2*Getv(Par_dt, "auto2");
   double dtfac = Getd(Par("dtfac"));
   double uniform_dtfac = Getd(Par("uniform_dtfac"));
-
-  return update_mesh_dt_elm_dt_args(mesh, dt, auto_dt, dtfac, uniform_dtfac);
+  double dtm;
+  TIMER_START;
+  dtm = update_mesh_dt_elm_dt_args(mesh, dt, auto_dt, dtfac, uniform_dtfac);
+  TIMER_STOP;
+  return dtm;
 }
 
 /* update array of leaf nodes or elms on this proc, set eid */
