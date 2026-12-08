@@ -185,7 +185,11 @@ int evolve_set_trouble_score_redo_substep(tMesh *mesh, int collect_u_p_data,
     #ifdef GLOBAL_TROUBLE_SCORE
     /* get global score after step, and redo step only if trouble */
     if(evolve_set_trouble_score_mesh(mesh, collect_u_p_data)>0) //score after step
-    { evolve_trouble_redo_u_step_mesh(mesh, rfac, limit_w);  redone = 1; }
+    {
+      evolve_trouble_redo_u_step_mesh(mesh, rfac, limit_w);
+      if(Getb(Par("evolve_trouble_update_dt"))) update_mesh_dt_elm_dt(mesh);
+      redone = 1;
+    }
     #else
     /* get local score after step, redo step */
     evolve_set_elm_trouble_score_mesh(mesh, collect_u_p_data);

@@ -4,7 +4,7 @@
 
 /* use a global trouble score found via MPI_Allreduce */
 #define GLOBAL_TROUBLE_SCORE
-#undef GLOBAL_TROUBLE_SCORE
+//it seems slower with: #undef GLOBAL_TROUBLE_SCORE
 
 /* structure that holds global evolve pars */
 typedef struct {

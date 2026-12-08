@@ -35,7 +35,7 @@ int nmesh_evolve(tMesh *mesh)
          "back from UNIFORM to LGL grids [1,2]. 1: Lagrange, 2: matrix R");
   AddPar("evolve_trouble_n_fv", "2n_dg", "given the n_dg in dg how we set the"
          "n_fv we use in fv when troubled [2n_dg,n_dg]");
-  AddPar("evolve_trouble_update_dt", "no", "update dt after switch between "
+  AddPar("evolve_trouble_update_dt", "yes", "update dt after switch between "
          "dg and fv [no,yes]");
   AddPar("evolve_filter_all", "no", "whether we filter all evo. vars [no,yes]");
   AddPar("evolve_filter_varlist", "", "1st comps of other vars we filter");
