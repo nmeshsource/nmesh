@@ -522,7 +522,7 @@ void scalarwave1_set_profile_pt(double xyz[3], double t, int nv, double *u)
     u[2] = ky*c;
     u[3] = kz*c;
   }
-  if(scalarwave1->square_profile)
+  else if(scalarwave1->square_profile)
   {
     double inx, iny;
     if(xyz[0]>=(-0.7 + kx*t) && xyz[0]<=(-0.3 + kx*t)) inx = 1.;
@@ -537,6 +537,10 @@ void scalarwave1_set_profile_pt(double xyz[3], double t, int nv, double *u)
     u[1] = 0.;
     u[2] = 0.;
     u[3] = 0.;
+  }
+  else
+  {
+    errorexit("we should never get here");
   }
 }
 
@@ -564,9 +568,13 @@ void scalarwave1_set_dt_profile_pt(double xyz[3], double t, int nv,
     dudt[3] = om*kz*u[4];
     dudt[4] = u[0];
   }
-  if(scalarwave1->square_profile)
+  else if(scalarwave1->square_profile)
   {
     errorexit("this is wrong!!!");
+  }
+  else
+  {
+    errorexit("we should never get here");
   }
 }
 
