@@ -610,13 +610,12 @@ int scalarwave1_set_profile(tVarList *vlu, tVarList *vlr)
     double *cxr = Vard(node, icxr);
     double *cyr = Vard(node, icxr+1);
     double *czr = Vard(node, icxr+2);
-    double u5[5] = {0.};
-    double du5dt[5] = {0.};
     int i;
 
     forpoints(node, i)
     {
       double xyz[] = { x[i],y[i],z[i] };
+      double u5[5], du5dt[5];
 
       /* get u5 = (pi, cx,cy,cz, phi) */
       scalarwave1_set_profile_pt(xyz,t, 5, u5);
