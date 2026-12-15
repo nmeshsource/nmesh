@@ -1381,7 +1381,7 @@ tElm **amr_elmarray_bsearch_eloc(ulong narr, tElm **arr, tEloc *eloc)
 {
   tElm **f_elm;
   //PRFs(": ");printelmarray(narr, arr);
-  f_elm = bsearch(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
+  f_elm = BSEARCH(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
   //if(f_elm) { printf("found ");printeloc_s(eloc,"\n"); }
   //else      { printf("could not find ");printeloc_s(eloc,"\n"); }
   return f_elm;
@@ -1394,7 +1394,7 @@ tElm **amr_elmarray_bsearch(ulong narr, tElm **arr, tElm *elm)
   tEloc eloc[1];
   eloc_from_eploc(eloc, elm->eploc); //could optimize if elm also has eloc
   //PRFs(": ");printelmarray(narr, arr);
-  f_elm = bsearch(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
+  f_elm = BSEARCH(eloc, arr, narr, sizeof(arr[0]), lecmp_q);
   //if(f_elm) { printf("found ");printeloc_s(eloc,"\n"); }
   //else      { printf("could not find ");printeloc_s(eloc,"\n"); }
   return f_elm;
@@ -1495,7 +1495,7 @@ tElm0 *amr_elm0array_bsearch(ulong narr, tElm0 *arr, tElm0 *elm0)
   eloc_from_eploc(eloc, elm0->eploc); //could optimize if elm0 also has eloc
   //PRF;for(int i=0; i<narr; i++) printeploc_s(arr[i].eploc, " ");
   //printf("\nbsearch: ");printeloc_s(eloc," ");
-  f_elm0 = bsearch(eloc, arr, narr, sizeof(arr[0]), le0cmp_q);
+  f_elm0 = BSEARCH(eloc, arr, narr, sizeof(arr[0]), le0cmp_q);
   //if(f_elm0) printf("found\n");
   //else       printf("not found\n");
   return f_elm0;
@@ -1742,8 +1742,12 @@ int amr_make_patchface_fnb_list(tElm *elm, int elmface,
 
 
 /* add a list of nbeplocs to the var amr_elm_nbinfo on one face */
+// void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
+//                                 int nnb, const tEploc nbeploc[nnb])
+/* NOTE: last arg should be:  const tEploc nbeploc[nnb]
+   But if nnb=0 this trips Undefined Behavior sanitizers! So we use: */
 void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
-                                int nnb, const tEploc nbeploc[nnb])
+                                int nnb, const tEploc nbeploc[])
 {
   int i_nbinfo = amr->elm_nbinfo0 + face;
   tArray *nbinfo;
@@ -1874,11 +1878,13 @@ void amr_elm_nbinfo_set_nnbinfo(tElm *elm, int positive)
 /* call amr_elm_nbinfo_set_nnbinfo for all elms in mesh */
 int amr_elm_nbinfo_set_nnbinfo_mesh(tMesh *mesh, int positive)
 {
+  TIMER_START;
   formyelms(mesh)
   {
     tElm *elm = MyElm;
     amr_elm_nbinfo_set_nnbinfo(elm, positive);
   }
+  TIMER_STOP;
   return 0;
 }
 
@@ -1953,11 +1959,13 @@ void amr_elm_nbinfo_update_eid_locally_using_fnb(tElm *elm)
    mesh->myelm */
 void amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(tMesh *mesh)
 {
+  TIMER_START;
   formyelms(mesh)
   {
     tElm *elm = MyElm;
     amr_elm_nbinfo_update_eid_locally_using_fnb(elm);
   }
+  TIMER_STOP;
 }
 
 
@@ -2443,6 +2451,8 @@ int amr_update_elm_nbinfo_if_nnbinfo_negative_ef(tMesh *mesh,
   int rq0, rq, rq2, srq;
   khiter_t ki;
 
+  TIMER_START;
+
   /* send/recv com to/from other ranks */
   com0 = alloc_com(sizeof(ulong), 1);
 
@@ -2800,6 +2810,7 @@ int amr_update_elm_nbinfo_if_nnbinfo_negative_ef(tMesh *mesh,
      but we keep them negative for now */
   amr_elm_nbinfo_set_nnbinfo_mesh(mesh, 0);
 
+  TIMER_STOP;
   return 0;
 }
 
@@ -2882,6 +2893,8 @@ void amr_erase_all_elm_fnb(tMesh *mesh)
 int amr_elm_nbinfo_to_elm_fnb(tMesh *mesh)
 {
   int rank = nMPI_rank();
+
+  TIMER_START;
 
   formyelms(mesh)
   {
@@ -2995,6 +3008,7 @@ int amr_elm_nbinfo_to_elm_fnb(tMesh *mesh)
     } /* end loop over f */
   }
 
+  TIMER_STOP;
   return 0;
 }
 
@@ -3014,6 +3028,8 @@ int amr_get_nbelm_elmheaders(tMesh *mesh)
   tCom *scom, *rcom;
   ulong ei;
   int rk;
+
+  TIMER_START;
 
   /* mesh->nbelm has all nb-elms about which we have to exchange info */
   for(ei=0; ei<mesh->nnbelm; ei++)
@@ -3123,6 +3139,8 @@ int amr_get_nbelm_elmheaders(tMesh *mesh)
   rows_free(s_elm0, size);
   free(nr_elm0);
   free(ns_elm0);
+
+  TIMER_STOP;
   return 0;
 }
 
@@ -3769,11 +3787,15 @@ void amr_invalidate_nbinfo_of_mesh_nbelm_nbs_ef(tMesh *mesh,
 void amr_remove_mesh_nbelm_ef(tMesh *mesh, int Keep_nbs_fnb,
                               khash_t(u32_gptr) *ef)
 {
+  TIMER_START;
+
   /* record in ef, but keep all pointers */
   amr_invalidate_nbinfo_of_mesh_nbelm_nbs_ef(mesh, ef);
 
   /* make sure nobody has info about elms in nbelm */
   amr_remove_mesh_nbelm(mesh, Keep_nbs_fnb);
+
+  TIMER_STOP;
 }
 
 

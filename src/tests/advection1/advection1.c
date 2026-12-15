@@ -245,7 +245,9 @@ int advection1_vol_rhs_u(tNode *node, tEvoVars *evv)
   //forpoints(node, i) // zero r[i] to test diss terms only
   //  r[i] = 0.;
 
-  if(node->pt_typ[0] == P_UNIFORM && !(node->dat->info->use_fv))
+  //if(node->pt_typ[0] == P_UNIFORM && !(node->dat->info->use_fv))
+  //NOTE: ignore node->dat->info->use_fv flag since advection1 has no fv
+  if(node->pt_typ[0] == P_UNIFORM)
   {
     //dissipation_add_KO4(node, vlr, vlu, 0.8);
     //dissipation_add_KO_order(node, vlr, vlu, 0.8, 4);
@@ -269,6 +271,7 @@ int advection1_surf_rhs_u(tNode *node, tEvoVars *evv)
   /* get flux terms on surfaces */
   dg_add_surface_fluxes(node, vlr, vlu, NULL,
                         advection1_fluxes_pt, advection1->numflux);
+  //if node->dat->info->use_fv=1 dg_add_surface_fluxes does nothing
 
   /* impose outer BC, if it wasn't done above by advection1_fluxes_pt */
   if(!advection1->outerBC_influxes) advection1_u_BC(node, vlr, vlu);

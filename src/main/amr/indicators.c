@@ -80,11 +80,13 @@ void free_all_indc_for_vl(tNode *node, tVarList  *vl)
 /* free all indc on all nodes in the mesh */
 void free_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     free_all_indc_for_vl(node, vl);
   }
+  TIMER_STOP;
 }
 
 
@@ -140,17 +142,24 @@ int init_myindc_for_vl(tNode *node, tVarList  *vl, int nvals)
 /* init all indc on all nodes in the mesh for a varlist */
 void init_all_myln_myindc_for_vl(tMesh *mesh, tVarList  *vl, int nvals)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     init_myindc_for_vl(node, vl, nvals);
   }
+  TIMER_STOP;
 }
 
 
 /***************************************************************************/
 /* put myindc into buffers and start MPI send/recv to get data into nbindc */
 /***************************************************************************/
+
+/* for elm locality it is better to always alloc nbindc */
+#define ALWAYS_ALLOC_nbindc
+// for now we do not use ALWAYS_ALLOC_nbindc
+#undef ALWAYS_ALLOC_nbindc
 
 /* get all indcs from neighbors */
 void request_indc_exchange_for_vl(tNode *node, tVarList  *vl)
@@ -184,7 +193,16 @@ void request_indc_exchange_for_vl(tNode *node, tVarList  *vl)
           nb_ic = nb->dat->ic[vi];
 
           if(!my_ic) continue;
-          if(nb_ic) my_ic->nbindc[f][ni] = nb_ic->myindc;
+          if(nb_ic)
+          {
+            #ifdef ALWAYS_ALLOC_nbindc
+            my_ic->nbindc[f][ni] = alloc_array1d(my_ic->nvals);
+            my_ic->allocd_nbindc[f][ni] = 1; // flag that we allocd
+            copy_array_data(nb_ic->myindc, my_ic->nbindc[f][ni]);
+            #else
+            my_ic->nbindc[f][ni] = nb_ic->myindc;
+            #endif
+          }
         }
       }
       else
@@ -337,7 +355,9 @@ void get_indc_for_vl(tNode *node, tVarList  *vl, int face, int ni)
   rq = dat->ic[vi]->nbindc[face][ni]->info;
 
   /* wait for MPI buffer */
+  loadtimer_pause(node);  /* we don't want to time MPI_Wait */
   MCK( nMPI_Wait_com_recv(com, rq) );
+  loadtimer_resume(node); /* but we time everything else */
 }
 
 
@@ -433,7 +453,8 @@ tIndic *indic_point_to_same_nbindc(tIndic *ic, tIndic *icdest)
 }
 
 /* Copy nbindc pointers from elm_src to elm_dest */
-void indic_copy_nbindc_pointers(tElm *elm_src, tElm *elm_dest)
+void indic_copy_nbindc_pointers_vl(tElm *elm_src, tElm *elm_dest,
+                                   tVarList *vl)
 {
   tDat *dat_src = elm_src->dat;
   tDat *dat_dest = elm_dest->dat;
@@ -442,6 +463,63 @@ void indic_copy_nbindc_pointers(tElm *elm_src, tElm *elm_dest)
   if(!dat_src || !dat_dest) return;
 
   /* loop over vars and copy nbindc of each indic */
-  for(vi=0; vi<dat_dest->nv; vi++)
+  forVind(vl, vi)
     indic_point_to_same_nbindc(dat_src->ic[vi], dat_dest->ic[vi]);
+}
+
+/* Copy myindc and nbindc from elm_src to elm_dest, and
+   also init all indc in elm_dest. We alloc all nbindc! */
+void indic_init_copy_all_alloc_nbindc_vl(tElm *elm_src, tElm *elm_dest,
+                                         tVarList *vl)
+{
+  #ifndef ALWAYS_ALLOC_nbindc
+  errorexit("do you really want to copy nbindc that could disappear if nb"
+            "elm is updated???");
+  #endif
+  tDat *dat_src = elm_src->dat;
+  tDat *dat_dest = elm_dest->dat;
+  int nvals0, vi;
+
+  if(!dat_src || !dat_dest) return;
+
+  /* find nvals0 of first var in list */
+  vi = Vind(vl, 0);
+  if(dat_src->ic[vi]) nvals0 = dat_src->ic[vi]->nvals;
+  else                nvals0 = 0;
+
+  /* init myindc for this vl */
+  if(nvals0>0) init_myindc_for_vl(elm_dest, vl, nvals0);
+
+  /* copy myindc,nbindc of each indic for vl */
+  forVind(vl, vi)
+  {
+    tIndic *ic_src  = dat_src->ic[vi];
+    tIndic *ic_dest = dat_dest->ic[vi];
+
+    if(ic_src && ic_dest)
+    {
+      int f;
+
+      /* copy myindc */
+      copy_array_data(ic_src->myindc, ic_dest->myindc);
+
+      /* go over all faces */
+      for(f=0; f<6; f++)
+      {
+        int ni;
+        int nnb     = elm_src->nfnb[f];
+        int nnbdest = elm_dest->nfnb[f];
+        if(nnb != nnbdest)
+          errorexit("source and dest must have same number of nbs");
+
+        /* now copy all nbindc, and mark them as allocated */
+        for(ni=0; ni<nnb; ni++)
+        {
+          ic_dest->nbindc[f][ni] = alloc_array1d(ic_dest->nvals);
+          ic_dest->allocd_nbindc[f][ni] = 1; // flag that we allocd
+          copy_array_data(ic_src->nbindc[f][ni], ic_dest->nbindc[f][ni]);
+        }
+      } // end face loop
+    }
+  }
 }

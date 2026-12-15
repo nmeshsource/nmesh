@@ -213,6 +213,8 @@ int write_all_timers(tMesh *mesh)
 
   if (!timer_on) return 0;
 
+  TIMER_START;
+
   /* read timer for main() */
   t = timer_update("main", 0);
   total = t->time;
@@ -242,5 +244,6 @@ int write_all_timers(tMesh *mesh)
   }
   fprintf(fp, "\n\n");
   fclose(fp);
+  TIMER_STOP;
   return 0;
 }

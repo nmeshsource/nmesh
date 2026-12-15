@@ -1259,33 +1259,106 @@ int hmin_is_in_uniform_direction(tNode *node, int *ijk0, int *ijk1)
 }
 
 
-/* change node->dt and mesh->dt based on the smallest grid spacing hmin,
-   return this dt  */
-double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
-                                 double uniform_dtfac)
+/* find dt for elm based on the smallest grid spacing hmin,
+   return this dt */
+double calc_elm_dt_from_hmin(tElm *elm, int auto_dt,
+                             double dtfac, double uniform_dtfac)
 {
-  tMesh *mesh = node->pat->mesh;
   double dtm, hmin, dtmax;
   int ijk0[] = {-1}, ijk1[] = {-1};
   int uni;
 
-  if(mesh->dt < node->dt || node->dt <= 0.) node->dt = mesh->dt;
-
   /* get hmin, ijk0, ijk1 */
-  hmin = find_hmin(node, ijk0,ijk1);
+  hmin = find_hmin(elm, ijk0,ijk1);
   dtmax = hmin;
   if(auto_dt==2)
   {
     double dtlim[3];
-    int ret = set_dtlim3_from_corner_ijk0(node, ijk0, dtlim);
+    int ret = set_dtlim3_from_corner_ijk0(elm, ijk0, dtlim);
     if(ret)
       dtmax = min3(dtlim[0],dtlim[1],dtlim[2]);
   }
 
   dtm = dtfac * dtmax;
   /* effectively hmin may be reduced by half if we use fin.vol. (FV) */
-  uni = hmin_is_in_uniform_direction(node, ijk0,ijk1);
+  uni = hmin_is_in_uniform_direction(elm, ijk0,ijk1);
   if(uni) dtm = uniform_dtfac * dtmax;
+
+  if(PR)
+  {
+    PRFs(": ");pr_nodename(elm);
+    printf(" pts=%d,%d: hmin=%g dtmax=%g\n", ijk0[0],ijk1[0], hmin, dtmax);
+    PRF;printf(": uni=%d, setting dtm=%g\n", uni, dtm);
+  }
+
+  return dtm;
+}
+
+/* go over all elms on this rank and return min dt */
+double find_min_dt_from_hmin_mesh(tMesh *mesh, int auto_dt,
+                                  double dtfac, double uniform_dtfac)
+{
+  double dt_min = DBL_MAX; /* set to giant value */
+  formyelms2(mesh, reduction(min:dt_min))
+  {
+    double dt = calc_elm_dt_from_hmin(MyElm, auto_dt, dtfac, uniform_dtfac);
+    if(dt < dt_min) dt_min = dt;
+  }
+  return dt_min;
+}
+
+/* go over all elms on this rank and set their dt */
+double set_all_elm_dt(tMesh *mesh, double dt)
+{
+  formyelms_noomp(mesh) //is one instruction too little to parallelize???
+  {
+    tElm *elm = MyElm;
+    elm->dt = dt;
+  }
+  return dt;
+}
+
+/* go over all elms on this rank and set all dt */
+double set_mesh_dt_and_all_elm_dt(tMesh *mesh, double dt)
+{
+  mesh->dt = dt;
+  set_all_elm_dt(mesh, dt);
+  return dt;
+}
+
+/* change elm->dt and mesh->dt based on the smallest grid spacing hmin,
+   return this dt  */
+double adapt_elm_dt_and_mesh_dt(tMesh *mesh, int auto_dt,
+                                double dtfac, double uniform_dtfac)
+{
+  double dtm = find_min_dt_from_hmin_mesh(mesh, auto_dt, dtfac,uniform_dtfac);
+
+  if(dtm < mesh->dt)
+  {
+    mesh->dt = dtm;
+    if(PR)
+    {
+      PRF;printf(": setting mesh->dt=%g\n", mesh->dt);
+    }
+  }
+
+  set_all_elm_dt(mesh, mesh->dt); //is this needed???
+
+  return mesh->dt;
+}
+
+/* change node->dt and mesh->dt based on the smallest grid spacing hmin,
+   return this dt  */
+double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
+                                 double uniform_dtfac)
+{
+  tMesh *mesh = node->pat->mesh;
+  double dtm;
+
+  if(mesh->dt < node->dt || node->dt <= 0.) node->dt = mesh->dt;
+
+  /* get dt for this node */
+  dtm = calc_elm_dt_from_hmin(node, auto_dt, dtfac, uniform_dtfac);
 
   if(dtm < node->dt || node->dt <= 0.)
     node->dt = dtm;
@@ -1295,9 +1368,7 @@ double adapt_node_dt_and_mesh_dt(tNode *node, int auto_dt, double dtfac,
     mesh->dt = dtm;
     if(PR)
     {
-      PRFs(": ");pr_nodename(node);
-      printf(" pts=%d,%d: hmin=%g dtmax=%g\n", ijk0[0],ijk1[0], hmin, dtmax);
-      PRF;printf(": uni=%d, setting mesh->dt=%g\n", uni, mesh->dt);
+      PRF;printf(": setting mesh->dt=%g\n", mesh->dt);
     }
   }
   return dtm;

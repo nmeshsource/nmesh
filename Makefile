@@ -273,6 +273,14 @@ git_switch:
 	@echo ======================== nmesh projects ========================
 	@for X in $(projects); do N=$$(basename $$X .git); if [ -d "$(PROJECTDIR)/$$N" ]; then printf "==== %s ====\n" $$N; cd $(PROJECTDIR)/$$N; git switch $(ARGS); cd $(TOP); fi done
 
+# run any git command in all repos
+# use it e.g. like this:  make git_ARGS ARGS="branch"
+git_ARGS:
+	@echo ====================== main part of nmesh ======================
+	-git $(ARGS)
+	@echo ======================== nmesh projects ========================
+	@for X in $(projects); do N=$$(basename $$X .git); if [ -d "$(PROJECTDIR)/$$N" ]; then printf "==== %s ====\n" $$N; cd $(PROJECTDIR)/$$N; git $(ARGS); cd $(TOP); fi done
+
 # targets for git hooks
 .git/hooks/pre-commit: git_hooks/pre-commit
 	@$(MAKE) install_git_hooks

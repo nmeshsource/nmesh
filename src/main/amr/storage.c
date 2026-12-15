@@ -294,6 +294,7 @@ int redim_array_Neplocs(tArray *ar, int Neplocs)
 void amr_interp_get_order_scheme(tElm *elm, int *order, int *scheme)
 {
   tMesh *mesh = Elm_mesh(elm);
+  tDat *dat = elm->dat;
   int *pt_typ = elm->pt_typ;
   int is_UNI, schm, npts;
   int d;
@@ -309,6 +310,10 @@ void amr_interp_get_order_scheme(tElm *elm, int *order, int *scheme)
 
   /* BUT amr->force_interp_scheme can override scheme */
   if(amr->force_interp_scheme) schm = amr->force_interp_scheme;
+
+  /* can FURTHER override scheme via info->force_interp_scheme in elm */
+  if(dat)
+    if(dat->info->force_interp_scheme) schm = dat->info->force_interp_scheme;
 
   /* set npts */
   switch(schm)
@@ -849,6 +854,106 @@ tElm *replace_8localchildren_by_parent(tElm *child0, int n[3], int pt_typ[3],
 /* update n or pt_typ in a node or elm */
 /**************************************************************************/
 
+/* create elm_new with updated elm->n (and elm->pt_typ if pt_typ != NULL)
+   from one elm, { int *n, int *pt_typ are really int n[3], int pt_typ[3] },
+   should be called for all 8 siblings
+   NOTE: elm_new returned here is not in any linked list. Thus after
+         calling create_elm_with_n_pt_typ we still have to call:
+           elm_swap_shallow(elm_new, elm); //copy all from elm_new to elm
+           elm_SetDatELMpointer(elm);
+           update_node_n_pt_typ_free_node_old(elm_new);
+         to free the copy elm_new that is allocated and returned here. */
+tElm *create_elm_with_n_pt_typ(tElm *elm, int *n, int *pt_typ)
+{
+  tMesh *mesh = elm->pat->mesh;
+  int nvdb = mesh->nvdb;
+  int d, vi;
+  tElm *elm_new = malloc(sizeof(*elm_new));
+  if(!elm_new) errorexit("no memory for elm_new");
+
+  /* copy old elm info into elm_new */
+  memcpy(elm_new, elm, sizeof(elm_new[0]));
+
+  /* set elm_new info */
+  if(n)
+  {
+    for(d=0; d<3; d++) elm_new->n[d] = n[d];
+    elm_new->np = n[0] * n[1] * n[2];
+  }
+  if(pt_typ)
+    for(d=0; d<3; d++) elm_new->pt_typ[d] = pt_typ[d];
+
+  /* if elm has dat, we need to interpolate vars */
+  if(elm->dat)
+  {
+    tArray *Xp[3];
+    int order, scheme;
+
+    /* alloc new dat for elm_new */
+    elm_new->dat = alloc_dat(elm_new);
+
+    /* array memory to store points of elm_new */
+    Xp[0] = alloc_array(n);
+    Xp[1] = alloc_array(n);
+    Xp[2] = alloc_array(n);
+    fill_3arrays_with_nodepoints(elm_new, Xp);
+    /*FIXME: I think instead of alloc and fill_3arrays_with_nodepoints, we
+      could use: node_Xb3(elm_new, Xp); to get elm_new points into Xp */
+
+    /* use interpolation to get vars from old dat to new elm_new->dat */
+    amr_interp_get_order_scheme(elm, &order, &scheme);
+    for(vi=0; vi<nvdb; vi++)
+      if(elm->dat->v[vi])
+      {
+        int vt = MeshVarType(mesh, vi);
+        /* enable same vars in new dat as in old dat */
+        enablevarcomp_innode(elm_new, vi);
+
+        /* fill elm_new->dat with interpolation data from old dat */
+        if( (vt==EVOVAR) || (vt==DATAVAR) ) /* exclude Aux. vars */
+        {
+          interp_topoints_scheme(elm, elm->dat->v[vi], Xp,
+                                 order, scheme, 1., elm_new->dat->v[vi]);
+        }
+        /* copy nbinfo vars */
+        if( (vi >= amr->elm_nbinfo0) && (vi < amr->elm_nbinfo0+6) )
+        {
+          tArray *nbinfo     = elm->dat->v[vi];
+          tArray *nbinfo_new = elm_new->dat->v[vi];
+          int Neplocs = array_Neplocs(nbinfo);
+          redim_array_Neplocs(nbinfo_new, Neplocs);
+          copy_array_data(nbinfo, nbinfo_new);
+        }
+      } /* end: if elm has dat->v[vi] */
+    free_array(Xp[2]);
+    free_array(Xp[1]);
+    free_array(Xp[0]);
+
+    /* shallow copy of elm->dat->info, to get e.g. load timers */
+    elm_new->dat->info[0] = elm->dat->info[0];
+
+    /* init coords in this new elm_new */
+    coordinates_init_node(elm_new);
+  }
+  return elm_new;
+}
+
+/* Swap two elms. Can be used to swap node and node_old from
+   update_node_n_pt_typ_return_node_old. This frees nothing! */
+void elm_swap_shallow(tElm *elm1, tElm *elm2)
+{
+  tElm sav[1];
+  memcpy(sav,  elm1, sizeof(sav[0]));
+  memcpy(elm1, elm2, sizeof(elm1[0]));
+  memcpy(elm2, sav,  sizeof(elm2[0]));
+}
+
+/* make sure dat points to the right elm */
+void elm_SetDatELMpointer(tElm *elm)
+{
+  if(elm->dat) elm->dat->node = elm;
+}
+
 /* update node->n (and node->pt_typ if pt_typ != NULL) on one node,
    { int *n, int *pt_typ are really int n[3], int pt_typ[3] },
    should be called for all 8 siblings
@@ -857,77 +962,21 @@ tElm *replace_8localchildren_by_parent(tElm *child0, int n[3], int pt_typ[3],
          to free the copy node_old that is allocated and returned here. */
 tNode *update_node_n_pt_typ_return_node_old(tNode *node, int *n, int *pt_typ)
 {
-  tMesh *mesh = node->pat->mesh;
-  int nvdb = mesh->nvdb;
-  int d, vi;
-  tNode *node_old = calloc(1, sizeof(*node_old));
-  if(!node_old) errorexit("no memory for node_old");
+  /* node2 is the new node, that is not in any linked list */
+  tNode *node2 = create_elm_with_n_pt_typ(node, n, pt_typ);
 
-  /* backup old node info */
-  memcpy(node_old, node, sizeof(node_old[0]));
+  /* swap node2 and node, so that:
+     node2 has the old n, pt_typ, dat.  node has the new n, pt_typ, dat. */
+  elm_swap_shallow(node2, node);
 
-  /* update node info */
-  if(n)
-  {
-    for(d=0; d<3; d++) node->n[d] = n[d];
-    node->np = n[0] * n[1] * n[2];
-  }
-  if(pt_typ)
-    for(d=0; d<3; d++) node->pt_typ[d] = pt_typ[d];
+  /* set ELMpointer in node->dat */
+  elm_SetDatELMpointer(node);
+  /* ^--for compatibility with the old version of
+        update_node_n_pt_typ_return_node_old */
 
-  /* if node has dat, we need to interpolate vars */
-  if(node_old->dat)
-  {
-    tArray *Xp[3];
-    int order, scheme;
-
-    /* alloc new dat for node */
-    node->dat = alloc_dat(node);
-
-    /* array memory to store points of node */
-    Xp[0] = alloc_array(n);
-    Xp[1] = alloc_array(n);
-    Xp[2] = alloc_array(n);
-    fill_3arrays_with_nodepoints(node, Xp);
-    /*FIXME: I think instead of alloc and fill_3arrays_with_nodepoints, we
-      could use: node_Xb3(node, Xp); to get new node points into Xp */
-
-    /* use interpolation to get vars from old dat to new node->dat */
-    amr_interp_get_order_scheme(node_old, &order, &scheme);
-    for(vi=0; vi<nvdb; vi++)
-      if(node_old->dat->v[vi])
-      {
-        int vt = MeshVarType(mesh, vi);
-        /* enable same vars in new dat as in dat_old */
-        enablevarcomp_innode(node, vi);
-
-        /* fill node->dat with interpolation data from old dat */
-        if( (vt==EVOVAR) || (vt==DATAVAR) ) /* exclude Aux. vars */
-        {
-          interp_topoints_scheme(node_old, node_old->dat->v[vi], Xp,
-                                 order, scheme, 1., node->dat->v[vi]);
-        }
-        /* copy nbinfo vars */
-        if( (vi >= amr->elm_nbinfo0) && (vi < amr->elm_nbinfo0+6) )
-        {
-          tArray *nbinfo_old = node_old->dat->v[vi];
-          tArray *nbinfo     = node->dat->v[vi];
-          int Neplocs = array_Neplocs(nbinfo_old);
-          redim_array_Neplocs(nbinfo, Neplocs);
-          copy_array_data(nbinfo_old, nbinfo);
-        }
-      } /* end: if node_old has dat->v[vi] */
-    free_array(Xp[2]);
-    free_array(Xp[1]);
-    free_array(Xp[0]);
-
-    /* shallow copy of node_old->dat->info, to get e.g. load timers */
-    node->dat->info[0] = node_old->dat->info[0];
-
-    /* init coords in this new node */
-    coordinates_init_node(node);
-  }
-  return node_old;
+  /* node2 is now the old node.
+     The ELMpointer in its dat also points to the updated node */
+  return node2;
 }
 
 /* free the node_old returned by update_node_n_pt_typ_return_node_old */
@@ -954,16 +1003,6 @@ void update_node_n_pt_typ_restore_from_node_old(tNode *node, tNode *node_old)
 
   /* use info in node_old to restore node */
   memcpy(node, node_old, sizeof(node[0]));
-}
-
-/* Swap two elms. Can be used to swap node and node_old from
-   update_node_n_pt_typ_return_node_old. This frees nothing! */
-void elm_swap_shallow(tElm *elm1, tElm *elm2)
-{
-  tElm sav[1];
-  memcpy(sav,  elm1, sizeof(sav[0]));
-  memcpy(elm1, elm2, sizeof(elm1[0]));
-  memcpy(elm2, sav,  sizeof(elm2[0]));
 }
 
 /* update node->n (and node->pt_typ if pt_typ != NULL) on one node,
@@ -1300,23 +1339,17 @@ int total_nnodes_in_myln(tMylnodes *myln)
 /**********************************************************************/
 /* functions to update elm->eploc->eid and mesh->eidlim */
 /**********************************************************************/
-/* Update elm eids and set mesh->eidlim.
-   Also update elm->dt and mesh->dt if auto_dt!=0 */
-ulong update_elm_eid_dt(tMesh *mesh, double dt, int auto_dt,
-                        double dtfac, double uniform_dtfac)
+
+/* Update elm eids and set mesh->eidlim. */
+ulong update_elm_eids(tMesh *mesh)
 {
   int size = nMPI_size();
   int rank = nMPI_rank();
   int rk;
   struct list_head *pos;
   ulong eid;
-  double dt_old = mesh->dt;
-  double dt_new;
-  if(auto_dt)
-  {
-    if(dt>0.) mesh->dt = dt;
-    else      mesh->dt = DBL_MAX*0.1; /* reset mesh->dt to giant value */
-  }
+
+  TIMER_START;
 
   /* set all my eids and Bcast my mesh->eidlim to each rank rk */
   eid = 0;
@@ -1328,10 +1361,6 @@ ulong update_elm_eid_dt(tMesh *mesh, double dt, int auto_dt,
       list_for_each(pos, &mesh->myelm_head)
       {
         tElm *elm = list_entry(pos, tElm, list);
-
-        /* check if we need to change elm->dt and mesh->dt */
-        if(auto_dt)
-          adapt_node_dt_and_mesh_dt(elm, auto_dt, dtfac, uniform_dtfac);
 
         ///* save old eid */
         //elm->oid = elm->eploc->eid;
@@ -1349,12 +1378,30 @@ ulong update_elm_eid_dt(tMesh *mesh, double dt, int auto_dt,
     /* update eid to start value for next rk iteration */
     eid = mesh->eidlim[rk];
   }
-  /* if there are no elms do not update dt mesh->dt */
-  if(eid==0)
-    mesh->dt = dt_old;
 
   //for(rk=0; rk<size; rk++)
   //{ PRF;printf(": rank%d mesh->eidlim[%d]=%lu\n", rank, rk, mesh->eidlim[rk]); }
+
+  TIMER_STOP;
+  return eid;
+}
+
+/* Update mesh->dt, and update elm->dt if auto_dt!=0 */
+double update_mesh_dt_elm_dt_args(tMesh *mesh, double dt, int auto_dt,
+                                  double dtfac, double uniform_dtfac)
+{
+  double dt_old = mesh->dt;
+  double dt_new;
+
+  if(auto_dt)
+  {
+    if(dt>0.) mesh->dt = dt;
+    else      mesh->dt = DBL_MAX*0.1; /* reset mesh->dt to giant value */
+  }
+
+  /* check if we need to change elm->dt and mesh->dt */
+  if(auto_dt)
+    adapt_elm_dt_and_mesh_dt(mesh, auto_dt, dtfac, uniform_dtfac);
 
   /* now make sure we use the min dt of all ranks */
   dt_new = mesh->dt;
@@ -1363,11 +1410,11 @@ ulong update_elm_eid_dt(tMesh *mesh, double dt, int auto_dt,
   if(mesh->dt != dt_old)
   { PRF;printf(": mesh->dt = %g\n", mesh->dt); }
 
-  return eid;
+  return mesh->dt;
 }
 
-/* update array of leaf nodes or elms on this proc, set eid and dt */
-ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh)
+/* Update mesh->dt, and update elm->dt if auto_dt!=0 from pars */
+double update_mesh_dt_elm_dt(tMesh *mesh)
 {
   int Par_dt   = Par("dt");
   double dt    = Getd(Par_dt);
@@ -1375,16 +1422,50 @@ ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh)
   int auto_dt  = 1*Getv(Par_dt, "auto") + 2*Getv(Par_dt, "auto2");
   double dtfac = Getd(Par("dtfac"));
   double uniform_dtfac = Getd(Par("uniform_dtfac"));
-  ulong ret;
+  double dtm;
+  TIMER_START;
+  dtm = update_mesh_dt_elm_dt_args(mesh, dt, auto_dt, dtfac, uniform_dtfac);
+  TIMER_STOP;
+  return dtm;
+}
+
+/* update array of leaf nodes or elms on this proc, set eid */
+ulong update_mesh_myelms_elm_eid(tMesh *mesh)
+{
+  ulong ret = 0;
+
+  TIMER_START;
 
   /* set elm array */
   alloc_and_set_mesh_myelm(mesh);
 
   /* update elm eids and mesh->eidlim */
-  ret = update_elm_eid_dt(mesh, dt, auto_dt, dtfac, uniform_dtfac);
+  ret = update_elm_eids(mesh);
 
+  TIMER_STOP;
   return ret;
 }
+
+/* update array of leaf nodes or elms on this proc, set eid and dt */
+ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh)
+{
+  ulong ret = 0;
+
+  TIMER_START;
+
+  /* set elm array */
+  alloc_and_set_mesh_myelm(mesh);
+
+  /* update elm eids and mesh->eidlim */
+  ret = update_elm_eids(mesh);
+
+  /* udate dt */
+  update_mesh_dt_elm_dt(mesh);
+
+  TIMER_STOP;
+  return ret;
+}
+
 
 /**********************************************************************/
 /* functions to calculate node IDs */

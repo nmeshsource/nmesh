@@ -783,6 +783,7 @@ int test_parent_child_interpolation(tMesh *mesh)
   ref->method = GIVEN_n_P_LGL;
   for(ii=0; ii<3; ii++) ref->n[ii] = no[ii];
   remove_elms_if_rflag(mesh, ref);
+  update_mesh_dt_elm_dt(mesh);
   //amr_get_nbelm_elmheaders(mesh);
 
   nd = MyElm0;

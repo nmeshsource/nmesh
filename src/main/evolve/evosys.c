@@ -383,26 +383,75 @@ void pVLList_set_surfacezones(tMesh *mesh, pVLList *u, int zones)
 }
 
 
-/* init structs that are used for node to neighbor node communication */
-int evolve_init_communication_structs(tMesh *mesh)
+/* init structs that are used for node to neighbor node communication:
+   opt=1:    init surfaces
+   opt=2:    init indic
+   opt=1|2:  init both surfaces & indic */
+int evolve_init_communication_structs_opt(tMesh *mesh, int opt)
 {
+  TIMER_START;
+
   /* init node to nb surface exchanges */
-  MPIexchange_init_all_myln(mesh);
+  if(opt & 1) MPIexchange_init_all_myln(mesh);
 
   /* init node to nb indc exchanges */
-  init_all_myln_myindc_in_evosys(mesh);
+  if(opt & 2) init_all_myln_myindc_in_evosys(mesh);
+
+  TIMER_STOP;
   return 0;
 }
 
-/* free structs that are used for node to neighbor node communication */
-int evolve_free_communication_structs(tMesh *mesh)
+/* free structs that are used for node to neighbor node communication:
+   opt=1:    free surfaces
+   opt=2:    free indic
+   opt=1|2:  free both surfaces & indic */
+int evolve_free_communication_structs_opt(tMesh *mesh, int opt)
 {
+  TIMER_START;
+
   /* free indc */
-  free_all_myln_myindc_in_evosys(mesh);
+  if(opt & 2) free_all_myln_myindc_in_evosys(mesh);
 
   /* free surfaces */
-  MPIexchange_free_all_myln(mesh);
+  if(opt & 1) MPIexchange_free_all_myln(mesh);
+
+  TIMER_STOP;
   return 0;
+}
+int evolve_init_communication_structs(tMesh *mesh)
+{
+  return evolve_init_communication_structs_opt(mesh, 3);
+}
+int evolve_free_communication_structs(tMesh *mesh)
+{
+  return evolve_free_communication_structs_opt(mesh, 3);
+}
+
+/* init all indc on all elms in the mesh for all varlists in evosys u_p */
+void init_all_myln_myindc_in_evosys_MRS(tMesh *mesh, pVLList *u_p)
+{
+  tEvoSys *evosys = mesh->evosys;
+  int i;
+
+  if(PR) PRFs(":\n");
+
+  /* Init myindc also for u_p to allow for u_p min/max exchange in case a trouble
+     indicator needs this. Here we use limdata_MRS to get min,max,average. */
+  if(u_p)
+  {
+    forList(u_p, i)
+    {
+      tVarList *vl = ListEntry(u_p,i);
+
+      if(ListEntry(evosys->f[TROUBLE],i))
+      {
+        /* NOTE: limdata_MRS(NULL, vl) returns number of data vals we need */
+        int nvals = limdata_MRS(NULL, vl);
+        if(nvals>0)
+          init_all_myln_myindc_for_vl(mesh, vl, nvals);
+      }
+    } /* end forList */
+  }
 }
 
 /* init all indc on all nodes in the mesh for all varlists in evosys */
@@ -413,6 +462,8 @@ void init_all_myln_myindc_in_evosys(tMesh *mesh)
 
   if(PR) PRFs(":\n");
 
+  //FIXME: I think indc for u may not be needed because we probably only
+  //       use w with the RDMP trouble indicator.
   /* check if evo vars in u need myindc */
   if(evosys->u)
   {
@@ -453,21 +504,7 @@ void init_all_myln_myindc_in_evosys(tMesh *mesh)
 
   /* Init myindc also for u_p to allow for u_p min/max exchange in case a trouble
      indicator needs this. Here we use limdata_MRS to get min,max,average. */
-  if(evosys->u_p)
-  {
-    forList(evosys->u_p, i)
-    {
-      tVarList *vl = ListEntry(evosys->u_p,i);
-
-      if(ListEntry(evosys->f[TROUBLE],i))
-      {
-        /* NOTE: limdata_MRS(NULL, vl) returns number of data vals we need */
-        int nvals = limdata_MRS(NULL, vl);
-        if(nvals>0)
-          init_all_myln_myindc_for_vl(mesh, vl, nvals);
-      }
-    } /* end forList */
-  }
+  init_all_myln_myindc_in_evosys_MRS(mesh, evosys->u_p);
 }
 
 /* free all indc on all nodes in the mesh for varlists in evosys */
@@ -478,6 +515,7 @@ void free_all_myln_myindc_in_evosys(tMesh *mesh)
 
   if(PR) PRFs(":\n");
 
+  //FIXME: free u stuff only if we alloc it in init_all_myln_myindc_in_evosys
   /* free myindc of u */
   if(evosys->u)
   {

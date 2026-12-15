@@ -24,7 +24,7 @@ extern tEvolveGlobals EvolveGlobals[1];
              if no shock in dg return 0
              if no shock in fv return -1
    Here we also accumulate the 1 and -1 scores and return them */
-int evolve_set_trouble_score(tNode *node)
+int evolve_set_elm_trouble_score(tNode *node)
 {
   tMesh *mesh = node->pat->mesh;
   tEvoSys *evosys = mesh->evosys;
@@ -109,31 +109,54 @@ int evolve_set_trouble_score(tNode *node)
 
 /* determine and set trouble score in each node,
    i.e. set node->dat->info->trbl_score, and then return a global score */
-int evolve_set_trouble_score_mesh(tMesh *mesh)
+void evolve_set_elm_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
 {
   tEvoSys *evosys = mesh->evosys;
   pVLList *u_p = evosys->u_p;
+
+  TIMER_START;
+
   if(PR) PRFs(":\n");
 
   /* collect min/max values of all nodes and their of neighbors */
-  evolve_collect_u_p_data_mesh(mesh, u_p);
+  if(collect_u_p_data) evolve_collect_u_p_data_mesh(mesh, u_p, 1);
 
   /* loop over all nodes, check for trouble, and node-info trouble score */
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
-    evolve_set_trouble_score(node);
+    evolve_set_elm_trouble_score(node);
   }
-  /* return a global score */
-  return evolve_read_trouble_score_mesh(mesh);
+
+  TIMER_STOP;
 }
 
-/* read trouble score in each node, and return a global trouble score */
-int evolve_read_trouble_score_mesh(tMesh *mesh)
+/* determine and set trouble score in each node,
+   i.e. set node->dat->info->trbl_score, and then return a global score */
+int evolve_set_trouble_score_mesh(tMesh *mesh, int collect_u_p_data)
 {
-  int Max_trb, max_trb=INT_MIN;
-  int Min_trb, min_trb=INT_MAX;
-  if(PR) PRFs(":\n");
+  int trouble_score;
+
+  TIMER_START;
+
+  /* set score on each elm */
+  evolve_set_elm_trouble_score_mesh(mesh, collect_u_p_data);
+
+  /* calculate a global score */
+  trouble_score = evolve_read_trouble_score_mesh(mesh);
+
+  TIMER_STOP;
+  return trouble_score;
+}
+
+/* read trouble score in each node, set trb_max & trb_min for this rank */
+int evolve_get_local_trouble_score_mesh(tMesh *mesh,
+                                        int *trb_max, int *trb_min)
+{
+  int max_trb=INT_MIN;
+  int min_trb=INT_MAX;
+
+  TIMER_START;
 
   /* now find rank-local max of node->dat->info->trbl_score */
   formylnodes_noomp(mesh)
@@ -144,6 +167,37 @@ int evolve_read_trouble_score_mesh(tMesh *mesh)
     if(trb<min_trb) min_trb = trb; /* min trouble */
   }
 
+  /* max and min over this rank */
+  *trb_max = max_trb;
+  *trb_min = min_trb;
+
+  TIMER_STOP;
+
+  /* if there is bad trouble somewhere */
+  if(max_trb>0)
+    return max_trb; /* returns max. trouble value of all nodes */
+  else
+    return min_trb; /* no trouble, return smallest to signal need for dg */
+}
+
+/* read trouble score in each node and return max trouble for this rank */
+int evolve_read_local_trouble_score_mesh(tMesh *mesh)
+{
+  int max_trb, min_trb;
+  return evolve_get_local_trouble_score_mesh(mesh, &max_trb, &min_trb);
+}
+
+/* read trouble score in each node, and return a global trouble score */
+int evolve_read_trouble_score_mesh(tMesh *mesh)
+{
+  int Max_trb, max_trb;
+  int Min_trb, min_trb;
+
+  TIMER_START;
+  if(PR) PRFs(":\n");
+
+  evolve_get_local_trouble_score_mesh(mesh, &max_trb, &min_trb);
+
   /* Max over all ranks */
   Max_trb = max_trb;
   MCK( nMPI_Allreduce(&max_trb, &Max_trb, 1, nMPI_INT, nMPI_MAX) );
@@ -151,6 +205,8 @@ int evolve_read_trouble_score_mesh(tMesh *mesh)
   /* Min over all ranks */
   Min_trb = min_trb;
   MCK( nMPI_Allreduce(&min_trb, &Min_trb, 1, nMPI_INT, nMPI_MIN) );
+
+  TIMER_STOP;
 
   /* if there is bad trouble somewhere */
   if(Max_trb>0)
@@ -183,23 +239,88 @@ void evolve_InterpToFV_scheme(tMesh *mesh, tRef *ref, int *scheme)
   }
 }
 
-/* switch from dg to fv based on node->dat->info->trbl_score flag */
-void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
+/* set EvolveGlobals' trbl_fv2dg_ref_method and trbl_dg2fv_ref_method */
+void evolve_set_trbl_ref_methods(int dg2fv_ref_method, int fv2dg_ref_method)
 {
-  tRef ref[1]; /* for ref info */
-  int firstit;
+  EvolveGlobals->trbl_dg2fv_ref_method = dg2fv_ref_method;
+  EvolveGlobals->trbl_fv2dg_ref_method = fv2dg_ref_method;
+}
+
+/* get EvolveGlobals' trbl_fv2dg_ref_method and trbl_dg2fv_ref_method */
+void evolve_get_trbl_ref_methods(int *dg2fv_ref_method, int *fv2dg_ref_method)
+{
+  *dg2fv_ref_method = EvolveGlobals->trbl_dg2fv_ref_method;
+  *fv2dg_ref_method = EvolveGlobals->trbl_fv2dg_ref_method;
+}
+
+/* check if any TROUBLE func is active */
+int evolve_TROUBLE_active(tMesh *mesh)
+{
+  tEvoSys *evosys = mesh->evosys;
+  pVLList *u = evosys->u;
+  int i;
+  int TROUBLE_active = 0;
+
+  /* check all evo varlist */
+  forList(u, i)
+    if(ListEntry(evosys->f[TROUBLE],i)) TROUBLE_active = 1;
+
+  return TROUBLE_active;
+}
+
+/* set EvolveGlobals' trbl_fv2dg_ref_method and trbl_dg2fv_ref_method
+   based on par evolve_trouble_n_fv,
+   if any module has registered a TROUBLE func */
+int evolve_set_trbl_ref_methods_from_par_if_TROUBLE_active(tMesh *mesh)
+{
+  int TROUBLE_active = evolve_TROUBLE_active(mesh);
+  int evolve_trouble_n_fv = Par("evolve_trouble_n_fv");
+
+  if(TROUBLE_active)
+  {
+    if(Getv(evolve_trouble_n_fv, "n_dg"))
+      evolve_set_trbl_ref_methods(PARENT_n_P_UNIFORM, PARENT_n_P_LGL);
+                                  //uni, same n       //LGL, same n
+    else if(Getv(evolve_trouble_n_fv, "2n_dg"))
+      evolve_set_trbl_ref_methods(PARENT_2n_P_UNIFORM, PARENT_nO2_P_LGL);
+                                  //uni with 2*n       //LGL with n/2
+    else
+      errorexit("evolve_trouble_n_fv has illegal value");
+  }
+  else
+  {
+    /* if there is no active TROUBLE func, make sure nothing happens in funcs
+       like:  evolve_switch_troubled_nodes_mesh
+              evolve_switch_nontroubled_nodes_mesh */
+    evolve_set_trbl_ref_methods(REF_METH_DONOTHING, REF_METH_DONOTHING);
+  }
+  return TROUBLE_active;
+}
+
+/* switch from dg to fv based on EvolveGlobals->trbl_dg2fv_ref_method or
+   override_ref_method */
+void evolve_switch_troubled_nodes_mesh(tMesh *mesh, int override_ref_method)
+{
+  tRef ref[1] = {0}; /* for ref info */
   if(PR) PRFs(":\n");
   int force_sav, scheme;
 
-  /* free surfaces & indc since they will change now anyway */
-  evolve_free_communication_structs(mesh);
+  /* do nothing if nothing ever needed to be refined */
+  if(EvolveGlobals->trbl_dg2fv_ref_method == REF_METH_DONOTHING) return;
 
-  /* Set ref to uniform. All nodes with trbl_score>0 should have trbl_ref
-     set to uniform already. */
+  /* Set ref to uniform, or overrride */
+  if(override_ref_method >= 0)
+    ref->method = override_ref_method;
+  else
+    ref->method = EvolveGlobals->trbl_dg2fv_ref_method;
+
+  /* do nothing more if nothing needs to be refined */
+  if(ref->method == REF_METH_DONOTHING) return;
+
+  TIMER_START;
+
   /* loop over all nodes, and flag all troubled nodes for uniform grid */
-  firstit = 1;
-  ref->method = REF_METH_DONOTHING;
-  formylnodes_noomp(mesh)
+  formylnodes(mesh)
   {
     tNode *node = MyLnode;
 
@@ -208,28 +329,13 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
 
     /* mark troubled nodes as to be refined */
     if(node->dat->info->trbl_score > 0)
-    {
-      tRef *info_ref = node->dat->info->trbl_ref;
-      //if(elmname_is(node, "0_700")) {PRFs(": trbl_ref: ");printref(info_ref);}
-
-      if(!firstit)
-        if(info_ref->method != ref->method)
-          errorexit("nodes with trbl_score > 0 must all have same trbl_ref");
-      firstit = 0;
-
-      /* set ref and node->rflag, since ref is global don't use OpenMP! */
-      ref[0] = info_ref[0];
       node->rflag = ref->method;
-    }
     else
-    {
       node->rflag = 0;
-    }
   }
 
-  /* get ref->method from my proc to all others */
-  refine_synchronize_ref_method(ref);
-  //PRF;printref(ref);
+  /* free surfaces & indc since they will change now anyway */
+  evolve_free_communication_structs(mesh);
 
   /* get interp scheme from ref->method */
   evolve_InterpToFV_scheme(mesh, ref, &scheme);
@@ -239,7 +345,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
   force_sav = amr->force_interp_scheme;         //backup flag
   amr->force_interp_scheme = scheme;            //set internal amr flag
   /* 2. now call p-refinement from amr */
-  prefine_nodes_if_rflag(mesh, ref);
+  ref->type = P_REFINE;
+  hp_refine_elms_if_rflag(mesh, ref);
   /* now some aux vars (and others) are not set */
   /* this will be fixed by evolve_setsrc_again_nontroubled_nodes_mesh */
   /* 3. restore amr->force_interp_scheme */
@@ -256,6 +363,8 @@ void evolve_switch_troubled_nodes_mesh(tMesh *mesh)
 
   /* balance load, now that some nodes use a different method */
   //FIXME: do something better than simple_load_balance
+
+  TIMER_STOP;
 }
 
 /* set order & scheme to be used for interpolation from FV to DG */
@@ -284,51 +393,37 @@ void evolve_InterpToDG_order_scheme(tMesh *mesh, tRef *ref,
   *order = 12; // should this be a GRHD par that's passed in???
 }
 
-/* switch from fv to dg based on node->dat->info->trbl_score flag */
+/* switch from fv to dg based on EvolveGlobals->trbl_fv2dg_ref_method flag */
 void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
 {
-  tRef ref[1]; /* for ref info */
-  int firstit, order_sav, force_sav;
+  tRef ref[1] = {0}; /* for ref info */
+  int order_sav, force_sav;
   tVarList *vl_extrap;
   int order, scheme;
 
+  /* do nothing if nothing needs to be refined */
+  if(EvolveGlobals->trbl_fv2dg_ref_method == REF_METH_DONOTHING) return;
+
+  TIMER_START;
   if(PR) PRFs(":\n");
+
+  /* Set ref to LGL. */
+  ref->method = EvolveGlobals->trbl_fv2dg_ref_method;
 
   /* free surfaces & indc since they will change now anyway */
   evolve_free_communication_structs(mesh);
 
-  /* Set ref to LGL. All nodes with trouble<0 should have trbl_ref
-     set to LGL already. */
   /* loop over all nodes, and flag all non-troubled nodes for LGL grid */
-  firstit = 1;
-  ref->method = REF_METH_DONOTHING;
-  formylnodes_noomp(mesh)
+  formylnodes(mesh)
   {
     tNode *node = MyLnode;
 
     /* mark non-troubled nodes as to be refined */
     if(node->dat->info->trbl_score <= -notroubles)
-    {
-      tRef *info_ref = node->dat->info->trbl_ref;
-      //if(elmname_is(node, "0_700")) {PRFs(": trbl_ref: ");printref(info_ref);}
-
-      if(!firstit)
-        if(info_ref->method != ref->method)
-          errorexit("nodes with trbl_score<=-notroubles must all have same trbl_ref");
-      firstit = 0;
-
-      /* set ref and node->rflag, since ref is global don't use OpenMP! */
-      ref[0] = info_ref[0];
       node->rflag = ref->method;
-    }
     else
-    {
       node->rflag = 0;
-    }
   }
-
-  /* get ref->method from my proc to all others */
-  refine_synchronize_ref_method(ref);
 
   /* get interp order & scheme from BackInterpScheme and ref->method */
   evolve_InterpToDG_order_scheme(mesh, ref, &order, &scheme);
@@ -351,7 +446,8 @@ void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
   Seti(amr->Lagrange_interp_order, order);      //usually 12 for Lag interp
   /* 2. now call p-refinement from amr */
   rec1d_fv_uface_to_uin_1_if_rflag(mesh, vl_extrap, 0); //extrap to face
-  prefine_nodes_if_rflag(mesh, ref);
+  ref->type = P_REFINE;
+  hp_refine_elms_if_rflag(mesh, ref);
   /* now some aux vars (and others) are not set */
   /* this will be fixed by evolve_setsrc_again_nontroubled_nodes_mesh */
   /* 3. restore par amr_Lagrange_interp_order and amr->force_interp_scheme */
@@ -369,6 +465,8 @@ void evolve_switch_nontroubled_nodes_mesh(tMesh *mesh, int notroubles)
 
   /* balance load, now that some nodes use a different method */
   //FIXME: do something better than simple_load_balance
+
+  TIMER_STOP;
 }
 
 /* set u = u_p, and then switch to fv */
@@ -394,12 +492,12 @@ void evolve_prepare_do_over_mesh(tMesh *mesh)
   }
 
   /* switch nodes based on trouble flag */
-  evolve_switch_troubled_nodes_mesh(mesh);
+  evolve_switch_troubled_nodes_mesh(mesh, -1);
 }
 
 /* Set myindc for u_p to get min/max of u_p needed for a RDMP trouble indicator.
    Here we use limdata_MRS to get min,max,average. */
-void evolve_collect_u_p_data_mesh(tMesh *mesh, pVLList *u_p)
+void evolve_collect_u_p_data_mesh(tMesh *mesh, pVLList *u_p, int exch_indc)
 {
   tEvoSys *evosys = mesh->evosys;
   int i;
@@ -420,13 +518,16 @@ void evolve_collect_u_p_data_mesh(tMesh *mesh, pVLList *u_p)
         tNode *node = MyLnode;
         limdata_MRS(node, vl); /* sets min,max,average */
       }
+      /* do MPI exchange of indc */
+      if(exch_indc)
+      {
+        /* initiate indc exchange */
+        request_all_myln_indc_exchange_for_vl(mesh, vl);
+        /* After this we could do work. MPI is now busy sending buffers */
 
-      /* initiate indc exchange */
-      request_all_myln_indc_exchange_for_vl(mesh, vl);
-      /* After this we could do work. MPI is now busy sending buffers */
-
-      /* now get the indicators and wait for MPI buffers if necessary */
-      get_all_myln_indc_for_vl(mesh, vl);
+        /* now get the indicators and wait for MPI buffers if necessary */
+        get_all_myln_indc_for_vl(mesh, vl);
+      }
     }
   } /* end forList */
 }
@@ -789,11 +890,13 @@ int evolve_PerssonPmod_trouble_ncoeffs_dg(tNode *node, int iu, double u_scale,
 
   if(fv)
   {
-    /* use trbl_ref to find n_dg and pt_typ_dg*/
-    tRef *ref = node->dat->info->trbl_ref;
+    tRef ref[1] = {0};
     int n_dg[3], pt_typ_dg[3];
     tArray *u_interp;
     int npts, scheme, fv_extrap;
+
+    /* use trbl_fv2dg_ref_method to find n_dg and pt_typ_dg*/
+    ref->method = EvolveGlobals->trbl_fv2dg_ref_method;
 
     /* since evolve_PerssonPmod_array_trouble returns 0 for alpha_fv<0 anyway,
        we do this here already */

@@ -9,8 +9,8 @@
 /* refinement types: i.e. vals for var type in tRef */
 enum
 {
-  H_REFINE,      /* do h-refinement */
-  P_REFINE       /* do p-refinement */
+  H_REFINE,            /* do h-refinement */
+  P_REFINE             /* do p-refinement */
 };
 
 /* refinement methods: i.e. vals for var method in tRef */

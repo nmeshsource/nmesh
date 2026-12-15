@@ -9,8 +9,9 @@
 /* globals for evolve */
 tEvolveGlobals EvolveGlobals[1];
 
-/* global pars for amr */
+/* global pars for amr and dg */
 extern tAMR amr[1];
+extern tDGglobals DGglobals[1];
 
 
 /* The functions below are a little complex because they deal with lists of
@@ -85,7 +86,7 @@ int evolve_myln(tMesh *mesh)
     if(redo_substep)
       trouble_score = 0; //signal no trouble here if substeps were already redone
     else
-      trouble_score = evolve_set_trouble_score_mesh(mesh);
+      trouble_score = evolve_set_trouble_score_mesh(mesh, 1);
 
     /* If trouble_score>0 at least some nodes are troubled.
        In this case we switch them to fv and redo the evo step. */
@@ -117,7 +118,11 @@ int evolve_myln(tMesh *mesh)
     /* if redo_substep=1, Evolve_mesh should have set a trouble score
        in each elm, we now read it */
     if(redo_substep)
+      #ifdef GLOBAL_TROUBLE_SCORE
       trouble_score = evolve_read_trouble_score_mesh(mesh);
+      #else
+      trouble_score = evolve_read_local_trouble_score_mesh(mesh);
+      #endif
 
     /* Since this is the end of the evo step (that we now consider
        successful), reset evo_troubled flag here. If any evo trouble
@@ -128,8 +133,10 @@ int evolve_myln(tMesh *mesh)
 
     /* If trouble_score>0 or trouble_score<=-notroubles, some nodes may have
        trbl_score<=-notroubles. We now switch these nodes back to dg. */
+    #ifdef GLOBAL_TROUBLE_SCORE
     if(trouble_score>0 || trouble_score<=-notroubles)
     {
+    #endif
       if(trouble_score<=-notroubles) //all nodes have trbl_score<=0
       {
         PRF;printf(": trouble_score=%d (great) => switch nontroubled elms\n",
@@ -138,7 +145,13 @@ int evolve_myln(tMesh *mesh)
       /* switch all nodes with negative enough trbl_score to dg */
       evolve_switch_nontroubled_nodes_mesh(mesh, notroubles);
       /* now some aux vars (and others) are not set */
+
+      /* any switch between dg and fv could have changed min grid spacing,
+         so adjust dt: */
+      if(Getb(Par("evolve_trouble_update_dt"))) update_mesh_dt_elm_dt(mesh);
+    #ifdef GLOBAL_TROUBLE_SCORE
     }
+    #endif
 
     /* we limit the final u only here */
     evolve_limiter_mesh(mesh, evosys->u, 0);
@@ -183,9 +196,21 @@ void evolve_setrhs_mesh(tMesh *mesh, pVLList *rhs, pVLList *u)
 {
   tEvoSys *evosys = mesh->evosys;
   int have_XRHS; /* is set to 1 if we have a XVOLRHS or a XSURFRHS for x */
+  int surfaces_early; /* cannot overlap comm & calc if we need surf data early */
   int ie;
 
+  TIMER_START;
   if(PR) PRFs(":\n");
+
+  /* check if there is a single XVOLRHS */
+  have_XRHS = 0;
+  forList(u, ie)
+    if( (ListEntry(evosys->f[XVOLRHS],ie)) ||
+        (ListEntry(evosys->f[XSURFRHS],ie)) ) { have_XRHS = 1;  break; }
+
+  /* surfaces_early=1 if fv_divf needs surf data already during VOLRHS
+                      or if there are X RHS */
+  surfaces_early = DGglobals->fv_divf_adds_surface_fluxes || have_XRHS;
 
   /* loop over all nodes before MPI requests */
   formyelms(mesh)
@@ -199,20 +224,17 @@ void evolve_setrhs_mesh(tMesh *mesh, pVLList *rhs, pVLList *u)
      I.e. we overlap the communication started by
      MPIexchange_request_all_myln_data with other calculations. */
 
+  /* in some cases we surface already before VOLRHS */
+  if(surfaces_early) MPIexchange_get_all_myln_data(mesh);
+
   /* loop over all nodes after MPI exchange has been requested */
   formyelms(mesh)
     evolve_setrhs_VOLRHS(MyElm, rhs, u);
 
-  /* check if there is a single XVOLRHS */
-  have_XRHS = 0;
-  forList(u, ie)
-    if( (ListEntry(evosys->f[XVOLRHS],ie)) ||
-        (ListEntry(evosys->f[XSURFRHS],ie)) ) { have_XRHS = 1;  break; }
-
   /* After we have done all we can without the surface data, we now wait
      until we get all the surface data: */
   /* get surfaces of u so that we can compute fluxes that depend on u */
-  MPIexchange_get_all_myln_data(mesh);
+  if(!surfaces_early) MPIexchange_get_all_myln_data(mesh);
 
   /* We may also need to get the surface data for the extra vars in x.
      Note, the surface data for u has already arrived. */
@@ -229,6 +251,8 @@ void evolve_setrhs_mesh(tMesh *mesh, pVLList *rhs, pVLList *u)
   /* loop over all nodes, after MPI data has been received */
   formyelms(mesh)
     evolve_setrhs_SURFRHS(MyElm, rhs, u);
+
+  TIMER_STOP;
 }
 
 /* PRESURF part of evolve_setrhs */
@@ -298,8 +322,10 @@ void evolve_setrhs_VOLRHS(tElm *node, pVLList *rhs, pVLList *u)
       troubled |= ListEntry(evosys->f[XVOLRHS],i)(node, evv);
     if(ListEntry(evosys->f[XSURFRHS],i))
     {
-      get_all_vl_surfaces(node, amr->vlSurfExch); //get surfaces of u, don't need surf of x yet
-      //FIXME: make get_all_vl_surfaces_vl that does it just for a varlist
+      //get_all_vl_surfaces(node, amr->vlSurfExch, 3); //get surfaces of u, don't need surf of x yet
+      //FIXME: replace amr->vlSurfExch by smaller varlist with u only
+      //for MPI_THREAD_FUNNELED we should call get_all_vl_surfaces_mesh earlier
+      //so that get_all_vl_surfaces is not needed here!!!
       troubled |= ListEntry(evosys->f[XSURFRHS],i)(node, evv);
     }
 
@@ -439,6 +465,8 @@ void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
   int j;
   tVarList *vl;
 
+  TIMER_START;
+
   if(!u) return;
 
   if(PR) PRFs(":\n");
@@ -448,13 +476,29 @@ void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
     if(evolve_limiter_needed(MyElm, opt, notroubles))
       evolve_limiter_PRELIM_LIMDATA(MyElm, u);
 
-  /* create varlist that needs MPI exchange */
+  /* create varlist that needs MPI exchange:
+     add only u, and only if evosys->f[LIMDATA] exists */
   vl = vlalloc(mesh);
   forList(u, j)
   {
     if(ListEntry(evosys->f[LIMDATA],j))
       vlpushvl(vl, ListEntry(u,j)); //add ListEntry(u,j) to vl
   }
+  /* ALTERNATIVE: create varlist that needs MPI exchange:
+     loop over all vars and add all the ones with myindc
+  vl = vlalloc(mesh);
+  for(vi=0; vi<mesh->nvdb; vi++)
+  {
+    if(mesh->nmyelm) //check if we have elms
+    {
+      tElm *elm = MyElm0; //use 1st elm
+      tDat *dat = elm->dat;
+      if((dat) && (dat->ic[vi])) vlpushone(vl, vi);
+    }
+  }
+     ^-- use ALTERNATIVE if we want to consolidate the MPI transfers that
+         evosys->f[LIMDATA] needs with those needed for u_p based RDMP
+         trouble indicator. */
   /* exchange data in indicators (indc) if needed */
   if(VLn(vl)>0)
   {
@@ -471,6 +515,8 @@ void evolve_limiter_mesh(tMesh *mesh, pVLList *u, int opt)
   formyelms(mesh)
     if(evolve_limiter_needed(MyElm, opt, notroubles))
       evolve_limiter_LIMITER(MyElm, u);
+
+  TIMER_STOP;
 }
 
 /* PRELIM and LIMDATA parts of evolve_limiter_mesh */
@@ -538,12 +584,7 @@ void evolve_limiter_LIMITER(tElm *node, pVLList *u)
   loadtimer_stop(node);
 }
 
-/* Apply limiters to evo subsystems.
-   If opt=1
-     we do it only if trbl_score >= 1 or trbl_score<=-notroubles
-     i.e. only for switched nodes.
-   If opt=0
-     we ALWAYS do it. */
+/* Apply limiters to evo subsystems. */
 /* Version for one elm: */
 void evolve_limiter(tElm *elm, pVLList *u, int MPI_exchange)
 {
@@ -591,6 +632,7 @@ void evolve_setsrc_again_nontroubled_nodes_mesh(tMesh *mesh,
   tEvoSys *evosys = mesh->evosys;
   pVLList *x = evosys->x; /* extra vars needed for LDG */
 
+  TIMER_START;
   if(PR) PRFs(":\n");
 
   formylnodes(mesh)
@@ -632,6 +674,7 @@ void evolve_setsrc_again_nontroubled_nodes_mesh(tMesh *mesh,
              ListEntry(evosys->f[PRELIM],i)(node, evv); */
       }
   }
+  TIMER_STOP;
 }
 
 
@@ -730,9 +773,11 @@ int EVOLVE_timer_stop(tMesh *mesh)
 /* output EVOLVE timer and the loadtimers */
 int evolve_output_timers(tMesh *mesh)
 {
-  if(Getb(Par("evolve_output_timers")))
+  int evolve_output_timers = Par("evolve_output_timers");
+  if(Getb(evolve_output_timers))
   {
     static int firstcall = 1;
+    static int perelm = 0;
     int size = nMPI_size();
     int nelms = mesh->eidlim[size-1];
     int nmyelms = mesh->nmyelm;
@@ -742,6 +787,8 @@ int evolve_output_timers(tMesh *mesh)
     double EVOLVE_time = timer_get_dtime("EVOLVE-time", 1);
     double rank_loadtime;
 
+    TIMER_START;
+
     /* open file */
     snprintf(f, 100, "%%s/evolve_timers.%%0%dd", (int) log10(nMPI_size())+1);
     snprintf(s, 1000, f, outdir, nMPI_rank());
@@ -749,6 +796,7 @@ int evolve_output_timers(tMesh *mesh)
     if(!fp) errorexits("could not open %s", s);
     if(firstcall)
     {
+      perelm = Getv(evolve_output_timers, "perelm");
       fprintf(fp, "#    PhysTime nmyelms   nelms    EVOLVE-time  rank_loadtime"
                   "  elm0_loadtime  elm1_loadtime"
                   "  ...\n");
@@ -757,7 +805,7 @@ int evolve_output_timers(tMesh *mesh)
 
     /* calc total load_Time on this rank */
     rank_loadtime = 0.;
-    formyelms(mesh)
+    formyelms_noomp(mesh)
     {
       tElm *elm = MyElm;
       tDat *dat = elm->dat;
@@ -770,7 +818,7 @@ int evolve_output_timers(tMesh *mesh)
     /* ouput timer data */
     fprintf(fp, "%13g %7d %7d %13gs %13gs",
             mesh->time, nmyelms,nelms, EVOLVE_time, rank_loadtime);
-    formyelms(mesh)
+    if(perelm) formyelms_noomp(mesh)
     {
       tElm *elm = MyElm;
       tDat *dat = elm->dat;
@@ -779,6 +827,8 @@ int evolve_output_timers(tMesh *mesh)
     }
     fprintf(fp, "\n");
     fclose(fp);
+
+    TIMER_STOP;
   }
   return 0;
 }

@@ -26,12 +26,15 @@ void evolve_SetVLx(tVarList *vlx, tVarList *vlu);
 tVarList *evolve_get_rhs_vl(tVarList *vl);
 void evolve_print_evosys(tMesh *mesh);
 int var_added_by_evolve_init_evosys(tMesh *mesh, int vi);
+int evolve_init_communication_structs_opt(tMesh *mesh, int opt);
+int evolve_free_communication_structs_opt(tMesh *mesh, int opt);
 int evolve_init_communication_structs(tMesh *mesh);
 int evolve_free_communication_structs(tMesh *mesh);
 void init_all_myln_myindc_in_evosys(tMesh *mesh);
 void free_all_myln_myindc_in_evosys(tMesh *mesh);
 
 /* trouble.c */
+void evolve_get_trbl_ref_methods(int *dg2fv_ref_method, int *fv2dg_ref_method);
 int evolve_RDMP_trouble(tNode *node, tVarList *vlu, tVarList *vlu_p,
                         double deltafac, double delta0, double epsilon);
 double evolve_Persson_indicator_ncoeffs(tNode *node, int iu, double u_scale,

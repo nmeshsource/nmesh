@@ -157,6 +157,7 @@ void hrefine_elms_if_rflag(tMesh *mesh, tRef *ref)
 {
   ref->type = H_REFINE;
   hp_refine_elms_if_rflag(mesh, ref);
+  update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
 }
 
 /* p-refine all nodes on all MPI procs if indicated by node->rflag */
@@ -164,6 +165,7 @@ void prefine_elms_if_rflag(tMesh *mesh, tRef *ref)
 {
   ref->type = P_REFINE;
   hp_refine_elms_if_rflag(mesh, ref);
+  update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
 }
 
 
@@ -177,6 +179,8 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
   struct list_head *pos, *sav;
 
   if(ref->method == REF_METH_DONOTHING) return;
+
+  TIMER_START;
 
   /* table with missing nb info */
   khash_t(u32_gptr) *ef = kh_init(u32_gptr);
@@ -238,18 +242,25 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
   amr_remove_mesh_nbelm_ef(mesh, 0, ef);
   //print_ef(ef);
 
-  /* we need to update the list mesh->myelm with alloc_and_set_mesh_myelm.
-     BUT update_mesh_myelms_elm_eid_dt below will call:
-     alloc_and_set_mesh_myelm(mesh); */
+  /* we need to update the list mesh->myelm with alloc_and_set_mesh_myelm */
+  alloc_and_set_mesh_myelm(mesh);
 
   /* Note: Do we need fnb, if further refine/unref happen right after?
            I.e. does amr_invalidate_nbinfo_of_all_nbs work in this case?
            I think so. So if we care about nothing else the stuff below
            is not needed: */
-  /* update_mesh_myelms_elm_eid_dt is needed for both:
+
+  /* if a H_REFINE was done we need to update the eids */
+  if(ref->type == H_REFINE) update_elm_eids(mesh);
+  /* BUT a P_REFINE does not change the eids. So we do nothing! */
+
+  /* alloc_and_set_mesh_myelm, update_elm_eids are needed for both:
        amr_update_elm_nbinfo_if_nnbinfo_negative
        amr_elm_nbinfo_to_elm_fnb                  */
-  update_mesh_myelms_elm_eid_dt(mesh); //needed for amr_elm_nbinfo_to_elm_fnb
+
+  /* Any refine can change dx and thus dt. So to be safe we could call:
+     update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
+     BUT that is slow. So we do not call it here!!! */
 
   /* make sure eids in eplocs of amr_elm_nbinfo are updated as well */
   amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(mesh);
@@ -271,6 +282,8 @@ void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref)
   /* free hash tables */
   kh_destroy(u32, nbranks);
   kh_destroy(u32_gptr, ef);
+
+  TIMER_STOP;
 }
 
 /* set some nbinfo, record what is missing in ef, and then remove and
@@ -469,18 +482,24 @@ void remove_elms_if_rflag(tMesh *mesh, tRef *ref)
   //amr_remove_mesh_nbelm(mesh, 0);
   amr_remove_mesh_nbelm_ef(mesh, 0, ef);
 
-  /* we need to update the list mesh->myelm with alloc_and_set_mesh_myelm.
-     BUT update_mesh_myelms_elm_eid_dt below will call:
-     alloc_and_set_mesh_myelm(mesh); */
+  /* we need to update the list mesh->myelm with alloc_and_set_mesh_myelm */
+  alloc_and_set_mesh_myelm(mesh);
 
   /* Note: Do we need fnb, if further refine/unref happen right after?
            I.e. does amr_invalidate_nbinfo_of_all_nbs work in this case?
            I think so. So if we care about nothing else the stuff below
            is not needed: */
-  /* update_mesh_myelms_elm_eid_dt is needed for both:
+
+  /* some elms have been removed -> we need to update the eids */
+  update_elm_eids(mesh);
+
+  /* alloc_and_set_mesh_myelm, update_elm_eids are needed for both:
        amr_update_elm_nbinfo_if_nnbinfo_negative
        amr_elm_nbinfo_to_elm_fnb                  */
-  update_mesh_myelms_elm_eid_dt(mesh); //needed for amr_elm_nbinfo_to_elm_fnb
+
+  /* Any refine can change dx and thus dt. So to be safe we could call:
+     update_mesh_dt_elm_dt(mesh); //does slow MPI_Allreduce
+     BUT that is slow. So we do not call it here!!! */
 
   /* make sure eids in eplocs of amr_elm_nbinfo are updated as well */
   amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(mesh);
@@ -882,6 +901,7 @@ void hcoarsen_mesh_to_level(tMesh *mesh, int l)
       }
     }
   } while(ref);
+  update_mesh_dt_elm_dt(mesh);
 }
 
 /* h-refine patch number p in mesh */
@@ -919,6 +939,7 @@ void hcoarsen_pat(tMesh *mesh, int p)
     else                elm->rflag = 0;
   }
   remove_elms_if_rflag(mesh, rf);
+  update_mesh_dt_elm_dt(mesh);
   if(PR)
   {
     PRF;printf(": On rank%d mesh is now:\n", nMPI_rank());
@@ -1000,6 +1021,7 @@ void undo_hrefine_pcoarsen_nodes_if_zero_nlim(tMesh *mesh)
     //}
   }
   remove_elms_if_rflag(mesh, ref);
+  update_mesh_dt_elm_dt(mesh);
 
   if(PR)
   {
@@ -1114,7 +1136,7 @@ int hadapt_towards_desired_l(tMesh *mesh,
   int Min_dl;
 
   /* go over mesh to set elm->rflag */
-  formyelms(mesh)
+  formyelms2(mesh, reduction(min:min_dl))
   {
     tElm *elm = MyElm;
     int l = Elm_l(elm);
@@ -1167,6 +1189,9 @@ int hadapt_to_desired_l(tMesh *mesh, int lmax,
   /* the refines/derefines likely caused an imbalance, so balance load */
   PRFs(": final ");
   load_balance(mesh, 1);
+
+  /* update dt once */
+  update_mesh_dt_elm_dt(mesh);
 
   /* zero all rflags */
   refine_set_rflag_forall_nodes(mesh, 0);

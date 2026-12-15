@@ -280,11 +280,13 @@ int set_all_vl_mysurf(tNode *node, tVarList *vls)
 /* set all surfaces on all nodes in the mesh */
 void set_all_vl_mysurf_mesh(tMesh *mesh, tVarList *vls)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     set_all_vl_mysurf(node, vls);
   }
+  TIMER_STOP;
 }
 
 
@@ -531,7 +533,7 @@ void request_all_vl_surfaces_exchange_mesh(tMesh *mesh, tVarList *vls)
 /* get the nbsurf data out of the MPI buffers */
 /**********************************************************************/
 
-/* get all surfaces from neighbor with index ni at face */
+/* get all surfaces from neighbor with index ni at face, by just waiting */
 void get_surfaces_vl(tNode *node, tVarList *vls, int face, int ni)
 {
   tNode *nb = node->fnb[face][ni];
@@ -618,28 +620,28 @@ void free_dat_reqs_after_Waitall_com_send(tNode *node)
   }
 }
 
-/* get nbsurf from all faces and variables for this node out of buffers */
-void get_all_vl_surfaces(tNode *node, tVarList *vls)
+/* Get nbsurf from all faces and variables for this node out of buffers.
+   mode=1:    wait for nbsurf
+   mode=2:    interp with set_ajsurf_vl
+   mode=1|2:  wait for nbsurf, then interp with set_ajsurf_vl */
+void get_all_vl_surfaces(tNode *node, tVarList *vls, int mode)
 {
   int face, ni;
   tDat *dat = node->dat;
 
   if(!dat) return;
 
-  /* set surfaces only once */
-  if(dat->surfs_set) return;
-
   for(face=0; face<6; face++)
   {
     /* get nbsurf for each neighbor */
-    for(ni=0; ni<node->nfnb[face]; ni++)
-    {
-      get_surfaces_vl(node,vls, face, ni);
-    }
+    if(!(dat->surfs_set & 1) && (mode & 1))
+      for(ni=0; ni<node->nfnb[face]; ni++)
+        get_surfaces_vl(node,vls, face, ni);
 
     /* set ajsurf on this nodeface via interpolation */
-    set_ajsurf_vl(node, vls, face);
-    /* FIXME: if we use formylnodes_noomp to call get_all_vl_surfaces, it might
+    if(!(dat->surfs_set & 2) && (mode & 2))
+      set_ajsurf_vl(node, vls, face);
+    /* NOTE: if we use formylnodes_noomp to call get_all_vl_surfaces, it might
        be better to later call set_all_vl_ajsurf_mesh instead of using the
        set_ajsurf_vl above. */
 
@@ -648,24 +650,52 @@ void get_all_vl_surfaces(tNode *node, tVarList *vls)
     //free_nbsurf_only_vl(node, face);
   }
 
-  /* signal that nb. surfaces on this node have been received now */
-  dat->surfs_set = 1;
+  /* signal that nb or adj surfaces on this node are received or set now */
+  dat->surfs_set |= mode;
 }
 
-/* get nbsurf for all nodes out of buffers and free the buffers */
-void get_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls)
+/* get nbsurf for all nodes out of buffers and free the buffers
+   opt=3:   wait for nbsurf and interp to adj in one formylnodes_noomp
+   opt!=3:  1st wait for nbsurf then interp in formylnodes */
+void get_all_vl_surfaces_mesh_opt(tMesh *mesh, tVarList *vls, int opt)
 {
   TIMER_START;
 
-  /* If we want threads in this loop, we need MPI_Init_thread with
-     MPI_THREAD_MULTIPLE, instead of MPI_THREAD_FUNNELED. */
-  formylnodes_noomp(mesh)
+  switch(opt)
   {
-    tNode *node = MyLnode;
+  case 3: /* wait and interp in one formylnodes_noomp loop
+             --> call get_all_vl_surfaces with mode=3 */
+    /* If we want threads in this loop, we need MPI_Init_thread with
+       MPI_THREAD_MULTIPLE, instead of MPI_THREAD_FUNNELED. */
+    formylnodes_noomp(mesh)
+    {
+      tNode *node = MyLnode;
 
-    loadtimer_start(node);  /* time interp in set_ajsurf_vl */
-    get_all_vl_surfaces(node, vls);
-    loadtimer_stop(node);
+      loadtimer_start(node);  /* time interp in set_ajsurf_vl */
+      get_all_vl_surfaces(node, vls, 3);
+      loadtimer_stop(node);
+    }
+    /*^--get_all_vl_surfaces calls nMPI_Wait_com_recv and set_ajsurf_vl.
+      -nMPI_Wait_com_recv needs a formylnodes_noomp with MPI_THREAD_FUNNELED.
+      -Below we call get_all_vl_surfaces(node, vls, 1) to just wait
+       inside a formylnodes_noomp loop.
+      -Afterwards just call set_all_vl_ajsurf_mesh which has formylnodes!
+      -YET, maybe nMPI_Wait_com_recv followed by set_ajsurf_vl is efficient,
+       because MPI's send can make progress during set_ajsurf_vl interp??? */
+    break;
+  default: /* wait in formylnodes_noomp, then interp in with formylnodes
+              --> call get_all_vl_surfaces with mode=1, then interp */
+    /* If we want threads in this loop, we need MPI_Init_thread with
+       MPI_THREAD_MULTIPLE, instead of MPI_THREAD_FUNNELED. */
+    formylnodes_noomp(mesh)
+    {
+      tNode *node = MyLnode;
+      loadtimer_start(node); //time all but but wait inside get_surfaces_vl
+      get_all_vl_surfaces(node, vls, 1); //wait only
+      loadtimer_stop(node);
+    }
+    /* Afterwards can just interp (set_all_vl_ajsurf_mesh has loadtimer) */
+    set_all_vl_ajsurf_mesh(mesh, vls);
   }
 
   /* postpone Waitall until we have finished all nodefaces. This could have
@@ -677,6 +707,13 @@ void get_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls)
   }
 
   TIMER_STOP;
+}
+
+/* choose opt for get_all_vl_surfaces_mesh_opt */
+void get_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls)
+{
+  int opt = Geti(Par("amr_MPIsurface_opt"));
+  get_all_vl_surfaces_mesh_opt(mesh, vls, opt);
 }
 
 
@@ -819,7 +856,7 @@ void set_ajsurf_vl(tNode *node, tVarList *vls, int f)
                         const double *x_p, const double *w_interp);
   if(!dat) return;
 
-  TIMER_START;
+  //TIMER_START;
 
   /* if there is only 1 neighbor we may not need to interpolate */
   if(nnb == 1)
@@ -1353,7 +1390,8 @@ Res[ni]->d[ll], s->mysurf->d[ll]);
   free_array(Cp[0]);
 
 end_set_ajsurf_vl:
-  TIMER_STOP;
+  //TIMER_STOP;
+  return;
 }
 
 
@@ -1476,16 +1514,24 @@ void set_all_vl_ajsurf(tNode *node, tVarList *vls)
 
   for(face=0; face<6; face++)
     set_ajsurf_vl(node, vls, face);
+
+  /* signal that adj surfaces are set now (see get_all_vl_surfaces) */
+  dat->surfs_set |= 2;
 }
 
 /* get nbsurf for all nodes out of buffers and free the buffers */
 void set_all_vl_ajsurf_mesh(tMesh *mesh, tVarList *vls)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
+
+    loadtimer_start(node); //time interp in set_ajsurf_vl
     set_all_vl_ajsurf(node, vls);
+    loadtimer_stop(node);
   }
+  TIMER_STOP;
 }
 
 
@@ -1566,11 +1612,13 @@ void free_all_vl_nbsurf_only(tNode *node, tVarList *vls)
 /* free nbsurf on all nodes in the mesh */
 void free_all_vl_nbsurf_only_mesh(tMesh *mesh, tVarList *vls)
 {
+  TIMER_START;
   formylnodes(mesh)
   {
     tNode *node = MyLnode;
     free_all_vl_nbsurf_only(node, vls);
   }
+  TIMER_STOP;
 }
 
 
@@ -1753,7 +1801,7 @@ void request_all_vl_surfaces__UNFINISHED(tNode *node, tVarList *vl)
 /* get surfaces on one node for a varlist */
 void get_all_vl_surfaces__UNFINISHED(tNode *node, tVarList *vl)
 {
-  get_all_vl_surfaces(node, vl);
+  get_all_vl_surfaces(node, vl, 3);
   free_dat_reqs_after_Waitall_com_send(node); //not needed if we use MPI windows
 }
 

@@ -14,6 +14,8 @@ ulong alloc_and_set_mesh_myelm(tMesh *mesh);
 void make_and_add_root_elm(tPat *pat, int n[3], int pt_typ[3], int datrank);
 tElm *replace_8localchildren_by_parent(tElm *child0, int n[3], int pt_typ[3],
                                        struct list_head *ch_head);
+ulong update_elm_eids(tMesh *mesh);
+ulong update_mesh_myelms_elm_eid(tMesh *mesh);
 
 /* mesh.c */
 int amr_set_use_fv_flag(tMesh *mesh);
@@ -47,6 +49,7 @@ void set_ajsurf_vl(tNode *node, tVarList *vls, int f);
 void free_nbsurf_only_vl(tNode *node, tVarList *vls, int f);
 void copy_ajsurf_from_nbsurf0(tNode *node, tVarList *vls, int f, int nb_f,
                               int intrch, int rev1, int rev2);
+void set_all_vl_ajsurf_mesh(tMesh *mesh, tVarList *vls);
 
 /* load.c */
 void simple_load_balance(tMesh *mesh);
@@ -76,7 +79,6 @@ int add_nface(tNode *node, int f, tNode *nb, int nb_f);
 void remove_all_nfaces(tNode *node);
 
 /* refine.c */
-void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void set_children_nbinfo_ef(tElm *child0, tElm *parent,
                             khash_t(u32_gptr) *ef);
 void set_parent_nbinfo_ef(tElm *parent, struct list_head *ch_head,
@@ -125,8 +127,10 @@ int amr_set_child_eploc(tEploc *parenteploc, int ijk, tEploc *eploc);
 int amr_set_parent_eploc(tEploc *eploc, tEploc *parenteploc);
 tElm **amr_elmarray_bsearch_eloc(ulong narr, tElm **arr, tEloc *eloc);
 void amr_set_intersibling_nbinfo_nnbinfo(tElm *sib0);
+// void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
+//                                 int nnb, const tEploc nbeploc[nnb]);
 void amr_elm_nbinfo_add_nbeploc(tElm *elm, int face,
-                                int nnb, const tEploc nbeploc[nnb]);
+                                int nnb, const tEploc nbeploc[]);
 void amr_elm_nbinfo_redim_according_to_nnbinfo(tElm *elm);
 void amr_elm_nbinfo_update_eid_locally_using_fnb_mesh(tMesh *mesh);
 int amr_make_fnb_list(tElm *elm, int elmface, long narr, tElm **arr,

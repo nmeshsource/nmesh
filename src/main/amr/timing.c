@@ -15,6 +15,7 @@ void printTiming(void)
   printf("Timing->\n");
   printf("  mm1_speed = %g\n", Timing->mm1_speed);
   printf("  mm_speed = %g\n", Timing->mm_speed);
+  printf("  load_Time_override = %g\n", Timing->load_Time_override);
   printf("  myops = %g\n", Timing->myops);
   printf("  ops0 = %g\n", Timing->ops0);
   printf("  allops = %g\n", Timing->allops);
@@ -109,7 +110,7 @@ int timing_mm_speed(tMesh *mesh)
 
   /* time nrunso10 with 1 thread to have less jitter */
   mm1_time = 0.;
-  //ELMLEVEL_Pragma(omp parallel for reduction(+:mm1_time))
+  //GEN_Pragma(omp parallel for reduction(+:mm1_time))
   for(i=0; i<nrunso10; i++)
   {
     mm1_time += time_mm_array0(nxmax);
@@ -119,9 +120,17 @@ int timing_mm_speed(tMesh *mesh)
   /* time before loop */
   getRealTime(tp0);
 
+  /* check if GEN_Pragma would create nested parallelism */
+#ifdef USE_OMP_TASKLOOP
+  errorexit("If we have:\n"
+            "  GEN_Pragma(omp parallel)\n"
+            "  GEN_Pragma(omp master)\n"
+            "in main() 'omp parallel for' will do nothing!!!");
+#endif
+
   /* time nruns times to have less jitter */
   mm1_time = 0.;
-  ELMLEVEL_Pragma(omp parallel for reduction(+:mm1_time))
+  GEN_Pragma(omp parallel for reduction(+:mm1_time))
   for(i=0; i<nruns; i++)
   {
     mm1_time += time_mm_array0(nxmax);
@@ -136,7 +145,7 @@ int timing_mm_speed(tMesh *mesh)
   /* time nruns with 1 thread to have less jitter */
   /*
   mm1_time = 0.;
-  //ELMLEVEL_Pragma(omp parallel for reduction(+:mm1_time))
+  //GEN_Pragma(omp parallel for reduction(+:mm1_time))
   for(i=0; i<nrunso10; i++)
   {
     mm1_time += time_mm_array0(nxmax);
@@ -180,6 +189,7 @@ double timing_get_mm_speed(tMesh *mesh)
 double timing_get_elm_load_TimeIn_s(tElm *elm)
 {
   tMesh *mesh = elm->pat->mesh;
+  double load_Time_override = Timing->load_Time_override;
   double loadTmin = 1e-50;
   double et;
   tDat *dat = elm->dat;
@@ -190,7 +200,8 @@ double timing_get_elm_load_TimeIn_s(tElm *elm)
     double tw;
 
     /* read dat->info->load_TimeIn_s */
-    et = dat->info->load_TimeIn_s;
+    if(load_Time_override <= 0.) et = dat->info->load_TimeIn_s;
+    else                         et = load_Time_override;
     /* if we forgot to measure load_TimeIn_s of elm, just set et=loadTmin */
     if(et <= loadTmin) et = loadTmin;
 

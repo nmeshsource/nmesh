@@ -221,6 +221,45 @@ void nMPI_print_Comm_name(nMPI_Comm comm)
 #endif
 }
 
+/* Exit if the current thread is not the one that called nMPI_Init */
+void nMPI_thread_check(const char *file, int line, const char *func)
+{
+#if defined(MPI_THREAD_CHECK) && defined(USEMPI)
+  //int flag = pthread_equal(pthread_self(), nMPIvars->nMPI_Init_pthread);
+  int flag;
+  MPI_Is_thread_main(&flag);
+  if(!flag)
+  {
+    printf("%s:%d: wrong thread in MCK-wrapped MPI call in %s:\n",
+           file, line, func);
+    printf("  current thread is NOT the main thread that called nMPI_Init\n");
+    errorexit("Refusing to call MPI-function from the wrong thread!");
+  }
+#endif
+}
+
+
+/********************************************************************/
+/* get strings from numbers */
+/********************************************************************/
+
+/* return name of MPI thread level number */
+const char *nMPI_threadlevel_name(int threadlevel)
+{
+#ifdef USEMPI
+  switch(threadlevel)
+  {
+  case MPI_THREAD_SINGLE:     return "MPI_THREAD_SINGLE";
+  case MPI_THREAD_FUNNELED:   return "MPI_THREAD_FUNNELED";
+  case MPI_THREAD_SERIALIZED: return "MPI_THREAD_SERIALIZED";
+  case MPI_THREAD_MULTIPLE:   return "MPI_THREAD_MULTIPLE";
+  default:                    return "UNKNOWN MPI thread level";
+  }
+#else
+  return "MPI is off";
+#endif
+}
+
 
 /********************************************************************/
 /* Wrappers for MPI functions */
@@ -237,6 +276,11 @@ int nMPI_Init(int *pargc, char ***pargv)
   int provided;
   ret = MPI_Init_thread(pargc, pargv, required, &provided);
   PR1;
+  #if PR != 0
+  PRF;printf(": called MPI_Init_thread with:\n"
+             "  required=%s -> provided=%s ret=%d\n",
+      nMPI_threadlevel_name(required), nMPI_threadlevel_name(provided), ret);
+  #endif
   if(provided < required) /* exit if MPI cannot do threads */
     errorexit("MPI_Init_thread: provided < required. "
               "MPI library doesn't support USEOMP.");
@@ -320,6 +364,18 @@ int nMPI_barrier(void)
 #ifdef USEMPI
   PR0;
   ret = MPI_Barrier(WORLD);
+  PR1;
+#endif
+  return ret;
+}
+
+/* check if on main thread */
+int nMPI_Is_thread_main(int *flag)
+{
+  int ret=0;
+#ifdef USEMPI
+  PR0;
+  ret = MPI_Is_thread_main(flag);
   PR1;
 #endif
   return ret;
@@ -537,7 +593,7 @@ int nMPI_Isend_Irecv(void *sbuf, int ns, void *rbuf, int nr,
     PRF;printf(": MPI_Isend failed: %d\n", errS);
     return errS;
   }
-  
+
   errR = MPI_Irecv(rbuf, nr, datatype, rank_other, r_tag, r_comm, r_req);
   if(errR != MPI_SUCCESS)
   {

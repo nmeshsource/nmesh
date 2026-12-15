@@ -93,10 +93,16 @@ int amr_use_fv_if_P_UNIFORM(tMesh *mesh)
 /* switch elms to P_CHEBEXTR on outer boundary unless elm has P_UNIFORM */
 int amr_use_P_CHEBEXTR_on_OUTERBOUND_ifnot_P_UNIFORM(tMesh *mesh)
 {
+  static int firstcall = 1;
+  int each_time = !Getv(Par("amr_outerboundary_ChebExtrema"),"once");
   tRef ref[1] = {0};
   ref->method = PARENT_n_P_CHEBEXTR;
 
-  prefine_on_OUTERBOUND_ifnot_P_UNIFORM(mesh, ref);
+  if(each_time || firstcall)
+  {
+    prefine_on_OUTERBOUND_ifnot_P_UNIFORM(mesh, ref);
+    firstcall = 0;
+  }
   return 0;
 }
 

@@ -10,10 +10,23 @@
    is set to MPI_ERRORS_RETURN, i.e. by compiling with -DMPI_ERR_RET
    [see: int main(int argc, char **argv)] */
 #ifdef MPI_ERR_RET
-#define MCK(n) nMPI_check_error(__FILE__, __LINE__, __func__, n)
+  #define nMPI_CHECK_ERROR(n) nMPI_check_error(__FILE__, __LINE__, __func__, n)
 #else
-#define MCK(n) (n)
+  #define nMPI_CHECK_ERROR(n) (n)
 #endif
+
+/* Macro that checks for MPI errors */
+#define MCK1(n) nMPI_CHECK_ERROR(n)
+
+/* Macro to check if current thread is the one that ran MPI_Init */
+#ifdef MPI_THREAD_CHECK
+  #define nMPI_THREAD_CHECK() nMPI_thread_check(__FILE__, __LINE__, __func__)
+#else
+  #define nMPI_THREAD_CHECK() ((void)0)
+#endif
+
+/* Macro that checks the thread and MPI errors */
+#define MCK(n) (nMPI_THREAD_CHECK(), nMPI_CHECK_ERROR(n))
 
 
 /* structure that holds global nMPI vars */
@@ -62,6 +75,7 @@ int nMPI_Abort(int errorcode);
 int nMPI_rank(void);
 int nMPI_size(void);
 int nMPI_barrier(void);
+int nMPI_Is_thread_main(int *flag);
 int nMPI_Comm_get_attr(nMPI_Comm comm, int comm_keyval,
                        void *attribute_val, int *flag);
 int nMPI_Comm_dup(nMPI_Comm comm, nMPI_Comm *newcomm);
@@ -157,6 +171,7 @@ int nMPI_Isend_Irecv_double_com(tCom *com, int rq,
 int nMPI_Isend_double_com(tCom *com, int rq, int dest, int tag, nMPI_Comm comm);
 int nMPI_Irecv_double_com(tCom *com, int rq, int src, int tag, nMPI_Comm comm);
 void nMPI_check_error(const char *file, int line, const char *func, int stat);
+void nMPI_thread_check(const char *file, int line, const char *func);
 
 
 

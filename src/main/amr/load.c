@@ -28,6 +28,8 @@ void simple_load_balance(tMesh *mesh)
    strategy = LOADBAL_SIMPLE ... */
 void load_balance(tMesh *mesh, int strategy)
 {
+  TIMER_START;
+
   /* to keep sibling 1-7 together with sibling 0 we need to have
      amr_sibl1to7_weight = 0 */
   if(Getd(amr->sibl1to7_weight)==0.) mesh->sibs_1rank = 1;
@@ -42,8 +44,8 @@ void load_balance(tMesh *mesh, int strategy)
   /* move elms bewteen ranks */
   load_balance_elms(mesh);
   /* We need to update eidlim after load balance moves elms.
-     Fortunately load_balance_elms calls update_mesh_myelms_elm_eid_dt.
-     update_mesh_myelms_elm_eid_dt also calls alloc_and_set_mesh_myelm,
+     Fortunately load_balance_elms calls update_mesh_myelms_elm_eid.
+     update_mesh_myelms_elm_eid also calls alloc_and_set_mesh_myelm,
      so that mesh->myelm is up to date now. */
 
   /* set fnb */
@@ -58,6 +60,8 @@ void load_balance(tMesh *mesh, int strategy)
 
   /* now that nodes are elsewhere re-init surfaces & indc */
   evolve_init_communication_structs(mesh);
+
+  TIMER_STOP;
 }
 
 /* function that can be scheduled in LOADBALANCING */
@@ -69,6 +73,8 @@ int load_balance_if_needed(tMesh *mesh)
   double time_since_loadbalance = time - last_loadbalance_time;
   double hours = Getd(Par("amr_loadbalance_hours"));
   int do_loadbalance = 0;
+
+  TIMER_START;
 
   /* decrement delay counter until it is 0 */
   if(loadbalance_delay > 0)
@@ -124,6 +130,8 @@ int load_balance_if_needed(tMesh *mesh)
     /* update times */
     last_loadbalance_time = time;
   }
+
+  TIMER_STOP;
   return 0;
 }
 
@@ -260,8 +268,6 @@ void move_node_to_rank(tNode *node, int desrank,
   int rank = nMPI_rank();
   int other, rq;
 
-  TIMER_START;
-
   if(setbufs) /* setup buffers and fill them */
   {
     if(PR) { PRF;printf(": nid%ld datrank%d rank%d desrank%d\n",
@@ -341,8 +347,6 @@ void move_node_to_rank(tNode *node, int desrank,
     node->datrank = desrank;
     if(PR) fflush(stdout);
   }
-
-  TIMER_STOP;
 }
 
 
@@ -501,6 +505,8 @@ void load_exchange_dat_after_moving_elms(tMesh *mesh)
   tCom *scom, *rcom;
   long i;
 
+  TIMER_START;
+
   //PRFs(":\n");
   //fflush(stdout);
 
@@ -575,6 +581,7 @@ void load_exchange_dat_after_moving_elms(tMesh *mesh)
       mesh->myelm[i] = NULL;
     }
   }
+  TIMER_STOP;
 }
 
 /* Info about load balancing of elms:
@@ -785,6 +792,8 @@ void load_balance_elms(tMesh *mesh)
   tElm0 **s_elms, **r_elms; // s_elms[3][7] elm7 to be sent to rank3 */
   //ulong nkeep; // number of elms we keep on this rank
 
+  TIMER_START;
+
   /* memory for number of elms we send to or recv from each rank */
   ns_elms = calloc(size, sizeof(ns_elms[0]));
   nr_elms = calloc(size, sizeof(nr_elms[0]));
@@ -939,7 +948,9 @@ void load_balance_elms(tMesh *mesh)
   load_exchange_dat_after_moving_elms(mesh);
 
   /* evolve_init_communication_structs needs mesh->myelm */
-  update_mesh_myelms_elm_eid_dt(mesh);
+  update_mesh_myelms_elm_eid(mesh);
   PRF;printf(": --> %lu on this proc\n", mesh->nmyelm);
   //printf(": --> %zu on this proc\n", list_count_nodes(&mesh->myelm_head));
+
+  TIMER_STOP;
 }

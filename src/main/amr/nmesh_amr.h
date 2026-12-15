@@ -43,9 +43,9 @@ l=4         |-elm-|-elm-|
 */
 
 /* The leaf nodes are the nodes we do all our calculations in and thus the
-   the most important nodes. In fact it may be good to keep only the leaf
+   the most important nodes. In fact it is good to keep only the leaf
    nodes to save memory.
-   We also call a leaf nodes an element or elm for short. */
+   We also call a leaf node an element or elm for short. */
 
 /* abbreviation for unsigned long */
 typedef unsigned long ulong;
@@ -60,7 +60,7 @@ typedef struct tELOC {
   int p;              /* patch number */
   int l;              /* refinement level of this node */
   char loc[NLOCS];    /* elm location string, giving loc. in patch */
-  unsigned long eid;  /* elm ID, updated by update_mesh_myelms_elm_eid_dt */
+  unsigned long eid;  /* elm ID, updated by update_elm_eids */
 } tEloc;
 
 /* location of an element (or elm) in packed form
@@ -69,7 +69,7 @@ typedef struct tEPLOC {
   unsigned short int p; // patch number (in 2 bytes)
   unsigned char l;      // refinement level of this node (in 1 byte)
   unsigned char ploc[NPBYTES];  // packed loc (3 bits per level)
-  unsigned long eid;    // elm ID, updated by update_mesh_myelms_elm_eid_dt
+  unsigned long eid;    // elm ID, updated by update_elm_eids
 } tEploc;
 
 /* a leaf node or element called elm */
@@ -126,10 +126,10 @@ typedef struct tGLIST {
 typedef struct tNODEINFO {
   int evo_troubled;       /* is 1 if node was troubled during RK substep */
   int trbl_score;         /* trouble score in node (e.g. due to shocks) */
-  tRef trbl_ref[1];       /* refinement we use if we act on trouble score */
   int use_fv;             /* whether we currently use fin. vol. in node */
   int nlim;               /* number of consectutive evo substeps in which
                              limiter was active */
+  int force_interp_scheme; //overrides interp scheme if not 0
   int load_timer_running;        //1 if node load timer is running, else 0
   struct timespec load_start[1]; //time when node load timer was started
   double load_TimeIn_s;          //time spent on this node in seconds
@@ -149,7 +149,7 @@ typedef struct tDAT {
   struct tSURFACE **s[6]; /* list of surfaces needed for data exchange,
                              e.g. s[0]=surfs in -X dir, s[3]=surfs in +Y dir,
                              if s[6][vi]=NULL var vi does not need exchange */
-  int surfs_set;          /* whether all nb surfaces are set (via MPI) */
+  int surfs_set;          /* whether nb and adj surfaces are set (via MPI) */
   int coords_set;         /* whether coord vars are enabled and set */
   struct tCOM *com[6];    /* com for each face */
   struct tINDIC **ic;     /* indicators such as min/max for each var,
@@ -374,6 +374,7 @@ KHASH_MAP_INIT_INT(u32_gptr, void *)
 typedef struct tTIMING {
   double mm1_speed;
   double mm_speed;
+  double load_Time_override; //override load_TimeIn_s measured on each elm
   double myops;  /* myops = speed * myT */
   double ops0;   /* ops0 = \sum_{r=0}^{myrank-1} myops(rank=r) */
   double allops; /* allops = \sum_{r=0}^{size-1} myops(rank=r) */
@@ -458,15 +459,18 @@ void free_mesh_contents_exceptMeshFuns(tMesh *mesh);
 void free_all_mesh_contents(tMesh *mesh);
 tPat *alloc_patch(tMesh *mesh, int p);
 void free_patch(tPat *pat);
+tElm *create_elm_with_n_pt_typ(tElm *elm, int *n, int *pt_typ);
+void elm_swap_shallow(tElm *elm1, tElm *elm2);
+void elm_SetDatELMpointer(tElm *elm);
 tNode *update_node_n_pt_typ_return_node_old(tNode *node, int *n, int *pt_typ);
 void update_node_n_pt_typ_free_node_old(tNode *node_old);
 void update_node_n_pt_typ_free_node_old2(tNode *node, tNode *node_old);
 void update_node_n_pt_typ_restore_from_node_old(tNode *node, tNode *node_old);
-void elm_swap_shallow(tElm *elm1, tElm *elm2);
 void update_node_n_pt_typ(tNode *node, int *n, int *pt_typ);
 tDat *alloc_dat(tNode *node);
 void free_dat(tDat *dat);
 tElm *replace_parent_by_8children(tElm *parent, int n[3], int pt_typ[3]);
+double update_mesh_dt_elm_dt(tMesh *mesh);
 ulong update_mesh_myelms_elm_eid_dt(tMesh *mesh);
 ulong calc_elm_lid(tElm *elm);
 ulong calc_local_elm_id(tElm *elm);
@@ -572,7 +576,7 @@ void init_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls);  //only for misc.c
 void free_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls);  //only for misc.c
 void set_all_vl_mysurf_mesh(tMesh *mesh, tVarList *vls);  //only for misc.c
 void request_all_vl_surfaces_exchange_mesh(tMesh *mesh, tVarList *vls);  //only for misc.c
-void get_all_vl_surfaces(tNode *node, tVarList *vls);
+void get_all_vl_surfaces(tNode *node, tVarList *vls, int mode);
 void get_all_vl_surfaces_mesh(tMesh *mesh, tVarList *vls);  //only for misc.c
 void set_all_vl_ajsurf(tNode *node, tVarList *vls);
 void free_all_vl_nbsurf_only_mesh(tMesh *mesh, tVarList *vls);  //only for misc.c
@@ -648,13 +652,17 @@ void free_indc(tIndic *ic);
 void free_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl);
 void request_all_myln_indc_exchange_for_vl(tMesh *mesh, tVarList  *vl);
 void get_all_myln_indc_for_vl(tMesh *mesh, tVarList  *vl);
-void indic_copy_nbindc_pointers(tElm *elm_src, tElm *elm_dest);
+void indic_copy_nbindc_pointers_vl(tElm *elm_src, tElm *elm_dest,
+                                   tVarList *vl);
+void indic_init_copy_all_alloc_nbindc_vl(tElm *elm_src, tElm *elm_dest,
+                                         tVarList *vl);
 
 /* refine.c */
 void hp_refine_set_n_pt_typ(tNode *pnode, tRef *ref, int *n, int *pt_typ);
 int resolve_shocks_using_nlim(tMesh *mesh);
 void hrefine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void prefine_elms_if_rflag(tMesh *mesh, tRef *ref);
+void hp_refine_elms_if_rflag(tMesh *mesh, tRef *ref);
 void remove_elms_if_rflag(tMesh *mesh, tRef *ref);
 void refine_set_rflag_forall_nodes(tMesh *mesh, int rflag);
 void refine_set_use_fv_if_rflag(tMesh *mesh, int use_fv);

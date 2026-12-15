@@ -11,6 +11,7 @@ int nmesh_evolve(tMesh *mesh)
 
   /* functions */
   AddFun(POST_PARAMETERS, evolve_set_EvolveGlobals);
+  AddFun(PRE_EVOLVE, evolve_set_trbl_ref_methods_from_par_if_TROUBLE_active);
   AddFun(EVOLVE, evolve_output_timers);
   AddFun(EVOLVE, loadtimer_reset_mesh);
   AddFun(EVOLVE, EVOLVE_timer_start);
@@ -32,12 +33,16 @@ int nmesh_evolve(tMesh *mesh)
          "[step,substep]");
   AddPar("evolve_trouble_BackInterpScheme", "2", "scheme we use to interp "
          "back from UNIFORM to LGL grids [1,2]. 1: Lagrange, 2: matrix R");
+  AddPar("evolve_trouble_n_fv", "2n_dg", "given the n_dg in dg how we set the"
+         "n_fv we use in fv when troubled [2n_dg,n_dg]");
+  AddPar("evolve_trouble_update_dt", "yes", "update dt after switch between "
+         "dg and fv [no,yes]");
   AddPar("evolve_filter_all", "no", "whether we filter all evo. vars [no,yes]");
   AddPar("evolve_filter_varlist", "", "1st comps of other vars we filter");
   AddPar("evolve_filter_alp", "36", "alp in e^{-alp (i/(n0-1-dn))^s}");
   AddPar("evolve_filter_s",   "32",   "s in e^{-alp (i/(n0-1-dn))^s}");
   AddPar("evolve_filter_dn",  "0",   "dn in e^{-alp (i/(n0-1-dn))^s}");
-  AddPar("evolve_output_timers", "no", "output EVOLVE-time and loadtime [no,yes]");
+  AddPar("evolve_output_timers", "no", "output EVOLVE-time and loadtime [no,yes;perelm]");
   AddPar("evolve_compute_change", "no", "compute change over 1 evo step [no,yes]");
 
   /* just a test, not needed for anything else */

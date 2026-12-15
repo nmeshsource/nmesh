@@ -68,8 +68,9 @@ int nmesh_amr(tMesh *mesh)
   AddPar("amr_innerboundary_faces", "", "list of patch-faces we set to "
          "INNERBOUND");
   AddPar("amr_outerboundary_ChebExtrema", "no", "use ChebExtrema points if "
-         "elm is on outer boundary [no,yes]");
-  if(Getb(Par("amr_outerboundary_ChebExtrema")))
+         "elm is on outer boundary [no,yes,once]");
+  if( Getb(Par("amr_outerboundary_ChebExtrema")) ||
+      Getv(Par("amr_outerboundary_ChebExtrema"),"once") )
     AddFun(POST_EVOLVE, amr_use_P_CHEBEXTR_on_OUTERBOUND_ifnot_P_UNIFORM);
   AddPar("amr_ChebExtrema_p", "", "list of pats with points at ChebExtrema");
   AddPar("amr_uniform_p", "", "list of patches with uniform grid spacing");
@@ -101,10 +102,13 @@ int nmesh_amr(tMesh *mesh)
          "one rank exceeds this value");
   AddPar("amr_sibl1to7_weight", "0", "if 0 all 8 siblings are kept on the "
          "same MPI rank, else they can end up on different ranks [0,1]");
+  AddPar("amr_loadbalance_load_Time_override", "", "override load_TimeIn_s"
+         "measured on each elm [anything > 0]");
 
   /* MPI related pars */
   AddPar("amr_MPIexchange", "1", "type of MPI exchange we use: "
          "1: surfaces, 2: ghosts");
+  AddPar("amr_MPIsurface_opt", "0", "opt in get_all_vl_surfaces_mesh_opt [0,3]");
   /* ghost related pars */
   AddPar("amr_nghosts", "1", "number of ghost zones");
   AddPar("amr_N0", "-1", "total number of inner points in dir. 0 "

@@ -3,8 +3,9 @@
 
 /* use MSTR(x) to transform x into a string, MSTR_OFVAL(x) first evaluates x
    and then makes the result into a string */
-#define MSTR(x) #x
+#define MSTR(...) #__VA_ARGS__
 #define MSTR_OFVAL(x) MSTR(x)
+#define MSTR_OFVALS(...) MSTR(__VA_ARGS__)
 
 /* module rev string */
 #define RevStr(x) str_or_fixedstr_if_reproducible(mesh, MSTR(x), "OMITTED")
@@ -27,6 +28,11 @@
 #else
 #define NORET _Noreturn
 #endif
+
+/* Macro for bsearch that returns NULL if nmemb=0. Regular bsearch has
+   undefined behavior if nmemb=0. */
+#define BSEARCH(key, base, nmemb, size, compar) \
+  ((nmemb) != 0 ? bsearch((key), (base), (nmemb), (size), (compar)) : NULL)
 
 /* snap effect for mesh coordinates */
 #define dequaleps 1e-10
@@ -352,6 +358,8 @@ struct tTIMER *timer_start(const char *name, int override);
 struct tTIMER *timer_stop(const char *name, int override);
 #define TIMER_START timer_start(__func__, 0)
 #define TIMER_STOP  timer_stop(__func__, 0)
+#define TIMER_START_NAME(name) timer_start(name, 0)
+#define TIMER_STOP_NAME(name)  timer_stop(name, 0)
 double timer_get_time(const char *name, int override);
 double timer_get_dtime(const char *name, int override);
 

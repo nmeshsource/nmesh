@@ -186,8 +186,8 @@ void write_elm_dat_info(FILE *fp, tElm *elm, int mode)
             info->evo_troubled, info->trbl_score, info->use_fv, info->nlim);
     if(mode==1)
     {
-      fprintf(fp, " trbl_ref=");
-      fwrite_little(info->trbl_ref, sizeof(info->trbl_ref[0]),1 , fp);
+      //fprintf(fp, " trbl_ref=");
+      //fwrite_little(info->trbl_ref, sizeof(info->trbl_ref[0]),1 , fp);
       fprintf(fp, "\n");
       fprintf(fp, " load_timer_running=%d load_TimeIn_s=%g load_start=",
               info->load_timer_running, info->load_TimeIn_s);
